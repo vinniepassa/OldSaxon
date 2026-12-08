@@ -369,8 +369,8 @@ export default function About() {
           </div>
           <p className="text-red-100 text-lg leading-relaxed">
             A digital toolkit for studying Old Saxon (Old Low German). It offers phonetic transcription and full
-            declension tables, built on a lexical database of about 8,600 dictionary entries. Conjugation and
-            translation tools are in development.
+            declension and conjugation tables, built on a lexical database of about 8,600 dictionary entries. A
+            translation tool is in development.
           </p>
         </div>
 
@@ -386,7 +386,10 @@ export default function About() {
               to="/noun-declinator" icon={Table} title="Declinator"
               text="Full declension tables for nouns, adjectives (strong and weak), pronouns, determiners and numerals, from the dictionary or for any word you enter."
             />
-            <ComingSoon icon={Repeat} title="Conjugator" text="Full conjugation tables for strong, weak and preterite-present verbs." />
+            <ToolLink
+              to="/verb-conjugator" icon={Repeat} title="Conjugator"
+              text="Full conjugation tables for strong (classes I–VII), weak, preterite-present and irregular verbs, from the dictionary or for any verb you enter."
+            />
             <ComingSoon icon={Languages} title="Translator" text="Translate between Old Saxon and modern languages." />
           </div>
         </div>

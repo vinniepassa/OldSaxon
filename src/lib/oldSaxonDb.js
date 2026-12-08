@@ -118,7 +118,7 @@ export function prepareRows(rows) {
 // Search
 // ───────────────────────────────────────────────────────────────────
 
-export function searchDictionary(rows, query, limit = 12) {
+export function searchDictionary(rows, query, limit = 12, isOk = (r) => r.analysis.ok) {
   const q = fold(query);
   if (!q) return [];
   const scored = [];
@@ -131,7 +131,7 @@ export function searchDictionary(rows, query, limit = 12) {
     else if (r.key.startsWith(q)) score = 60 - Math.min(r.key.length - q.length, 20);
     else if (q.length >= 3 && wordRe.test(r.englishKey)) score = 30;
     if (!score) continue;
-    if (r.analysis.ok) score += 5;
+    if (isOk(r)) score += 5;
     if (!r.is_pure_crossref) score += 3;
     score += Math.min((r.frequency || 0) / 200, 4);
     scored.push([score, r]);

@@ -663,7 +663,7 @@ export default function NounDeclinator() {
 
               <div className="mt-2 text-xs text-red-200 min-h-[1rem]">
                 {dict.status === 'loading' && (
-                  <span className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" />Loading the dictionary (first visit only)…</span>
+                  <span className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" />Loading the dictionary…</span>
                 )}
                 {dict.status === 'ready' && `${dict.rows.length.toLocaleString()} dictionary entries · accents optional (helag = hêlag)`}
                 {dict.status === 'error' && (

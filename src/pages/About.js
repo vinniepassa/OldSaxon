@@ -340,23 +340,6 @@ function ToolLink({ to, icon: Icon, title, text }) {
   );
 }
 
-function ComingSoon({ icon: Icon, title, text }) {
-  return (
-    <div className="bg-white/5 rounded-lg p-6 border border-white/10 opacity-60">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <Icon className="text-red-400 shrink-0 mt-1" size={24} />
-          <div>
-            <h3 className="text-2xl font-semibold text-white mb-2">{title}</h3>
-            <p className="text-red-100">{text}</p>
-          </div>
-        </div>
-        <span className="text-red-300 text-sm font-medium shrink-0">Coming Soon</span>
-      </div>
-    </div>
-  );
-}
-
 export default function About() {
   return (
     <div className="p-4 sm:p-8">
@@ -369,8 +352,8 @@ export default function About() {
           </div>
           <p className="text-red-100 text-lg leading-relaxed">
             A digital toolkit for studying Old Saxon (Old Low German). It offers phonetic transcription and full
-            declension and conjugation tables, built on a lexical database of about 8,600 dictionary entries. A
-            translation tool is in development.
+            declension and conjugation tables, and a rule-based translator between Old Saxon and English, built on a
+            lexical database of about 8,600 dictionary entries and on the syntactically annotated Heliand.
           </p>
         </div>
 
@@ -390,7 +373,10 @@ export default function About() {
               to="/verb-conjugator" icon={Repeat} title="Conjugator"
               text="Full conjugation tables for strong (classes I–VII), weak, preterite-present and irregular verbs, from the dictionary or for any verb you enter."
             />
-            <ComingSoon icon={Languages} title="Translator" text="Translate between Old Saxon and modern languages." />
+            <ToolLink
+              to="/translator" icon={Languages} title="Translator"
+              text="Rule-based translation between Old Saxon and English, with an interlinear word-by-word analysis of every sentence."
+            />
           </div>
         </div>
 

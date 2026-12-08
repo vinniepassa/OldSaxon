@@ -1,0 +1,34 @@
+{
+ "calibration_clauses": 6000,
+ "heliand_clauses": 4063,
+ "candidates": 100000,
+ "accepted": 36863,
+ "acceptance_rate": 0.369,
+ "calibration": "natural English clauses held out from the KJV + Brown co-occurrence counts",
+ "heldout_auc_real_vs_shuffled": 0.723,
+ "threshold": 0.5778,
+ "heliand_glossed_auc_real_vs_shuffled": 0.615,
+ "heliand_glossed_pass_rate": 0.256,
+ "keep_real": 0.5,
+ "shuffled_pass_rate": 0.19,
+ "mean_score": {
+  "real": 0.577,
+  "shuffled": 0.423,
+  "candidates": 0.518
+ },
+ "weights": {
+  "pmi_mean": 0.723,
+  "pmi_min": 0.448,
+  "wup_mean": 1.563,
+  "wup_min": -0.415,
+  "vn_mean": -0.027,
+  "vn_min": 0.103,
+  "sa_mean": 2.192,
+  "sa_min": 0.542,
+  "n_pmi": -0.076,
+  "n_wup": -0.029,
+  "n_vn": 0.004,
+  "n_rel": 0.128
+ },
+ "intercept": -1.071
+}

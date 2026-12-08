@@ -1,0 +1,6 @@
+{
+  "name": "old-saxon-translator-pipeline",
+  "private": true,
+  "description": "Offline pipeline that builds the Old Saxon Translator's data (grammar → candidates → coherence filter → translation memory).",
+  "devDependencies": { "esbuild": "^0.24.0" }
+}

@@ -9,7 +9,11 @@ import json, random, sys
 
 def main(src, dst, test, n=12000):
     n = int(n)
-    rows = [json.loads(l) for l in open(src, encoding='utf-8')]
+    # keep only the fields needed (the pooled file can hold hundreds of thousands of pairs)
+    rows = []
+    for line in open(src, encoding='utf-8'):
+        r = json.loads(line)
+        rows.append({k: r[k] for k in ('os', 'en', 'coherence', 'frame', 'order')})
     rows.sort(key=lambda r: -r['coherence'])
     seen, mem, rest = set(), [], []
     for r in rows:

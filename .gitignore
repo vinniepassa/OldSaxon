@@ -26,5 +26,13 @@ todo.md
 how_to_push.txt
 TRANSLATOR_README.md
 
+/translator_pipeline
+
 # to be implemented
 /projects
+# Translator pipeline: generated working files, never commit
+translator_pipeline/data/
+translator_pipeline/build/
+translator_pipeline/node_modules/
+translator_pipeline/pipeline/grammar/out/
+__pycache__/

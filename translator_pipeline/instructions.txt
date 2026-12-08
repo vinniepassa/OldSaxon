@@ -1,0 +1,42 @@
+**One-time setup** (needs Python and Node.js installed):
+```
+cd C:\Users\39349\old-saxon\translator_pipeline
+npm install
+python -m pip install nltk spacy scikit-learn numpy
+python -m spacy download en_core_web_sm
+python -c "import nltk; [nltk.download(p) for p in ('wordnet','omw-1.4','verbnet','gutenberg','brown')]"
+```
+
+**First run** (replace the path with where your `heliand.psd` actually is):
+```
+python run_pipeline.py C:\Users\39349\Downloads\heliand.psd
+```
+This builds the grammar, the English corpus statistics, the synonyms and one batch of 100,000 candidates. It should take 20–30 minutes; the corpus statistics are the slow part on Windows. If `python` isn't recognised, use `py` instead.
+
+**A million more sentences**, added to the existing pool:
+```
+python run_pipeline.py C:\Users\39349\Downloads\heliand.psd --skip-setup --batches 10 --first-seed 101 --memory 30000
+```
+- **`--skip-setup`** reuses everything the first run built.
+- **`--batches 10`** generates and scores 10 × 100,000 candidates, one batch at a time to keep memory use low. Expect about 2 hours.
+- **`--first-seed`** sets each batch's seed. Each new run needs new seeds, or it repeats sentences you already have; next time, use for example `--first-seed 201`.
+- **`--memory 30000`** is how many of the best accepted pairs go into the app, about 2.5 MB.
+- **`--keep-real`** sets how strict the filter is. The default is 0.5; 0.3 is stricter.
+
+Accepted pairs from every batch are kept in `data\batches\`, and each run rebuilds the memory from all of them. When it finishes, it prints the evaluation and the size of `memory.json`. Commit `public\translator\memory.json` and push to redeploy on Vercel.
+
+**Two Windows fixes are included:**
+- **Text encoding:** the runner forces UTF-8, because Windows' default encoding breaks Old Saxon characters such as ā or ƀ.
+- **Corpus statistics script:** `build_cooc.py` now has the guard Windows needs for its spaCy worker processes, and runs them one at a time on Windows.
+
+To put it online, commit public/translator/memory.json and push. Vercel redeploys as usual, and the page shows the new pair count under the input box.
+
+Settings worth adjusting
+KEEP_REAL sets how strict the filter is. With 0.5, a candidate must score as well as the better half of natural English clauses. With 0.3 the filter is stricter: fewer pairs pass, and they read better. You can afford a strict setting when you generate a million.
+The last number in build_memory.py (30000 above) is how many pairs reach the app.
+Variety. build_memory.py keeps the highest-scoring pairs, and those tend to repeat the same kinds of sentence, for example lots of "The lights shone". With a big pool, consider limiting each verb to a few hundred pairs; it's a small edit to build_memory.py.
+Time and disk space
+Time: generating 100,000 takes about 4 minutes and scoring them about 6, so a million takes 1½–2 hours on one machine.
+Disk: each batch's scored output is about 100 MB, so roughly 1 GB in total. You can delete the data/scored_*/scored.jsonl files once step 3 is done.
+
+Rerun the pipeline whenever you edit old_saxon.db, so the memory matches the dictionary.

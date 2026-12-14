@@ -1,98 +1,98 @@
-Test pairs: 1000 (held out from the translation memory), 6.6 ms per pair (both directions)
-Old Saxon → English   exact 67.7%   word F1 0.934
-English → Old Saxon   exact (word multiset) 17.9%   word F1 0.681   no output 0.9%
-English → Old Saxon → English round trip   exact 55.9%
+Test pairs: 1000 (held out from the translation memory), 4.7 ms per pair (both directions)
+Old Saxon → English   exact 68.3%   word F1 0.940
+English → Old Saxon   exact (word multiset) 21.9%   word F1 0.713   no output 1.2%
+English → Old Saxon → English round trip   exact 59.5%
 
 Sample Old Saxon → English differences (input | reference | output):
-  Ni weop man.
-    ref: He did not lament men.
-    out: A man did not lament.
-  Theses thiodnes thiu giswestar farlôgnida thar.
-    ref: The sibling denied this ruler there.
-    out: The sibling of this ruler denied there.
-  With themu diurlīkon wārlogen was is mōdspāh gilovo thiu strāta.
-    ref: Against the dear liar his clever will was the street.
-    out: His clever will was the street to the dear liar of a rope.
-  Andkėnida that gimêda bôkan an thesa wōstunnia.
-    ref: He recognized the foolish token into these deserts.
-    out: The foolish token recognized into this desert.
-  Biskermāri kwėdida.
-    ref: He greeted a patron.
-    out: A patron greeted.
-  Lôsta thero unwerthnussieo hrōm thō.
-    ref: He solved the glory of the indignations then.
-    out: The glory of the indignations solved then.
-  Farlêdda mêthom sia.
-    ref: A jewel seduced her.
-    out: A jewel seduced them.
-  Te thēm fêknun judeon īldun thea wardos.
-    ref: To the false Jews the wardens hurried.
-    out: To the false Jew the wardens hurried.
-  Fargivu imu ik thea būsan.
-    ref: I give him the orders.
-    out: I give him the order.
-  That wlanka giwitskėpi bad these man.
-    ref: This man asked for the proud witness.
-    out: The proud witness asked for these men.
-  Meldōda drohtīn thō.
-    ref: He told the Lord then.
-    out: The Lord told then.
-  Āwarda kêsur mīn gast.
-    ref: My guest spoiled an emperor.
-    out: An emperor spoiled my guest.
-  Themu sāliglīkon hugi ira andwarda mēda lêsta hē.
-    ref: He accomplished the good thought her present reward.
-    out: He accomplished the good thought their present reward.
-  These siokun baluwīson dedun hēr.
-    ref: These sick devils did here.
-    out: These sick devils did a high one.
-  Kūthid themu mahtigon gumen mōdgithāht.
-    ref: He announces the mighty man a thought.
-    out: A thought announces to the mighty man.
+  Kūthda is kuning ira middilgardes guldīn gigarwi an wundarlīka metodigiskaft.
+    ref: His king made known the golden clothing of her world into a wonderful decree of destiny.
+    out: His king made known the golden clothing of a world into a wonderful decree of destiny.
+  Ni quelida thea waldand.
+    ref: He did not kill the Lords.
+    out: A Lord did not kill that.
+  Thē wirthigo thegan sōhta is hêrskepies steinmeizon.
+    ref: The worthy boy sought the stonemason of his chief position.
+    out: The worthy boy sought him to the stonemason of a chief position.
+  Afhōf mīna grôtun diuritha.
+    ref: He lifted off my great splendor.
+    out: I lifted off my great splendor.
+  Thiodne sprekad.
+    ref: They speak to a ruler.
+    out: Rulers speak.
+  Mīnaro firihossio mêthomgevon lêstiad frithubarn thurh thiu sparrun.
+    ref: Children of peace carry out the giver of treasure of my people through the rafter.
+    out: The givers of treasure of my people carry out a child of peace through the rafter.
+  Te themu slīthmōdigon mêthomgeven fēngun sia.
+    ref: To the cruel giver of treasure they seized them.
+    out: To the cruel giver of treasure they seized.
+  Ni thwahad ūsera idis hard stukki.
+    ref: Our women do not wash hard pieces.
+    out: Our women do not wash a hard piece.
+  Sprākun themu mahtigon drohtine siluvar te themu gilôven.
+    ref: Silver spoke to the mighty Lord to the belief.
+    out: They spoke the mighty Lord a silver to the belief.
+  Garwida thena band herta ōk undar eu.
+    ref: A heart provided the hoop also under you.
+    out: A heart provided the hoop also among you.
+  It agaf thegan fan giswestar.
+    ref: A boy handed over it from a sisters.
+    out: It handed over a boy from a sisters.
+  Eft well thē drohtin themu blade aftar im.
+    ref: Again the Lord blazed the leaf after them.
+    out: Again the Lord blazed the leaf after him.
+  Thō sagda hē thī.
+    ref: Then he said to you.
+    out: Then he said you.
+  Fōr fōdid siu thar mid thesumu seldlīkon dagwerke.
+    ref: She feeds an immature pig there with this wondrous day's work.
+    out: An immature pig feeds them there with this wondrous day's work.
+  Mênid thē wītago meginthiof an thes erles gilêsti.
+    ref: The wise criminal means into the action of the nobleman.
+    out: The wise criminal of that means the action of a nobleman an.
 
 Sample English → Old Saxon differences (input | reference | output):
-  They leave a high stand.
-    ref: Farlātad hôhgiset.
-    out: Sia farlātad hôhgiset.
-  He did not spoil this famous officer.
-    ref: Thesan māron ambahtman ni āwarda hē.
-    out: Hē ni āwarda thesan māron ambahteon.
-  He did not lament men.
-    ref: Ni weop man.
-    out: Hē ni karōda man.
-  The sibling denied this ruler there.
-    ref: Theses thiodnes thiu giswestar farlôgnida thar.
-    out: Thiu giswestar farlôgnida thesan alowaldwon thar.
-  Against the dear liar his clever will was the street.
-    ref: With themu diurlīkon wārlogen was is mōdspāh gilovo thiu strāta.
-    out: With thena lioƀon wārlogon ist is horsk thiu strātun.
-  He visits disciples.
-    ref: Wīsod jungarono.
-    out: Hē wīsod jungaron.
-  He recognized the foolish token into these deserts.
-    ref: Andkėnida that gimêda bôkan an thesa wōstunnia.
-    out: Hē ādêlda that sota têkan an thesa wōstunnia.
-  He greeted a patron.
-    ref: Biskermāri kwėdida.
-    out: Hē grōtta biskermāri.
-  This dear spirit called.
-    ref: Hreop these diurlīko gêst.
-    out: These lioƀo gêst hreop.
-  The man says this very young servant a brother.
-    ref: Thesumu kindjungon thiwe brōthar sagad thē man.
-    out: Thē man sagad thesumu alajunge man.
-  He solved the glory of the indignations then.
-    ref: Lôsta thero unwerthnussieo hrōm thō.
-    out: Hē lôsta thero unwerthnussieo diuritha thō.
-  The emperor fell from the peg.
-    ref: Fell thē weroldkêsur fan themu pāle.
-    out: Thē kêsur fell fan themu stekken.
-  The servant of the shines did not ask for the ready disciple then.
-    ref: Thena garwon jungaron thero glīmono bôgwini ni bad thō.
-    out: Thero liohto man ni bad thena garwon jungaron thō.
-  Again you promoted the terrible lives.
-    ref: Eft frumidun gī thēm forhtlīkun līƀum.
-    out: Eft frumides thū thiu ėgislīkun līf.
-  A jewel seduced her.
-    ref: Farlêdda mêthom sia.
-    out: Mêthom biswêk sia.
+  A wise companion was the road fork to him in the fates of the earthly life.
+    ref: Was imu wīslīk gisīth that giwiggi an themu erthlīfgiskapue.
+    out: Wīs gisīth was that wegskêth te imu an thera weroldstunda wurdium.
+  His king made known the golden clothing of her world into a wonderful decree of destiny.
+    ref: Kūthda is kuning ira middilgardes guldīn gigarwi an wundarlīka metodigiskaft.
+    out: Is kuning kūthda ira weroldi guldīn gigarwi an wundarlīka metodigiskaft.
+  The women did not let a manslayer.
+    ref: Handbanon thea brūdi ni lētun.
+    out: Thiu wīf ni lētun handbanon.
+  He did not kill the Lords.
+    ref: Ni quelida thea waldand.
+    out: Hē ni quelida thea drohtinos.
+  They accomplish a custom of the country.
+    ref: Bithīhad sia landsidues.
+    out: Sia bithīhad thes landes thawes.
+  The worthy boy sought the stonemason of his chief position.
+    ref: Thē wirthigo thegan sōhta is hêrskepies steinmeizon.
+    out: Thē wirthigo thegan sōhta is hêrskepies stênbikkil.
+  He lifted off my great splendor.
+    ref: Afhōf mīna grôtun diuritha.
+    out: Hē afhōf mīna mikilun diuritha.
+  We desire our king of heaven.
+    ref: Wī gerod ūseres hevankuninges.
+    out: Wī williad ūseran hevankuning.
+  He was clean to the victorious Lord.
+    ref: Was themu sigidrohtine hluttar.
+    out: Hē was hluttar te themu sigidrohtine.
+  The nobleman took the mighty king of heaven.
+    ref: Thē erl binam thena mahtigon hevankuning.
+    out: Thē erl nam himiles thiodkuning.
+  The poor wedding guests lie by the mighty ruler.
+    ref: Liggiad thea armun druhtingos bi themu mahtigon rīkie.
+    out: Thē liud gihīwid gestium lugina bi themu mahtigon rīkie.
+  They speak to a ruler.
+    ref: Thiodne sprekad.
+    out: Sia grōtiad rīki.
+  Into your vault of heaven they hand over this court house.
+    ref: An thīnan radur agevad thit thinghūs.
+    out: An thīnan radur skrīdad sia obar thit thinghūs.
+  Children of peace carry out the giver of treasure of my people through the rafter.
+    ref: Mīnaro firihossio mêthomgevon lêstiad frithubarn thurh thiu sparrun.
+    out: Frithues barn lêstiad mīnaro liudio mêthomgevon thurh thena refter.
+  The poor woman threw the nobleman.
+    ref: That arma wīf biwarp thena erl.
+    out: That arma wīf warp thena erl.

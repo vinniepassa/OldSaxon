@@ -2,7 +2,7 @@
 
 This folder builds a probabilistic, feature-annotated grammar of Old Saxon from the
 **Heliand Parsed Database** (HeliPaD; Walkden 2015, CC BY 4.0) and links every lemma to
-`old_saxon.db`. It is the first stage of this pipeline:
+`old_saxon_tiefenbach.db`. It is the first stage of this pipeline:
 
 CFG → generate candidates → gloss with the dictionary → score English coherence → filter → parallel pairs
 
@@ -10,7 +10,7 @@ CFG → generate candidates → gloss with the dictionary → score English cohe
 
 ```
 pip install nltk
-python3 extract_grammar.py heliand.psd old_saxon.db out/   # build the grammar (about 20 s)
+python3 extract_grammar.py heliand.psd old_saxon_tiefenbach.db out/   # build the grammar (about 20 s)
 python3 test_fcfg.py                                        # 13 structural checks with NLTK
 python3 generate.py out/ 20 7                               # demo: 20 clauses, random seed 7
 ```
@@ -50,7 +50,7 @@ python3 generate.py out/ 20 7                               # demo: 20 clauses, 
 | CP rules covered | 93.5% |
 | Main-clause skeletons covered | 92.3% |
 | Subordinate-clause skeletons covered | 86.4% |
-| Lemma tokens linked to `old_saxon.db` | 99.2% |
+| Lemma tokens linked to `old_saxon_tiefenbach.db` | 96.7% (most of the rest are proper names, which Tiefenbach lists separately) |
 | NP-internal case/number agreement in the corpus | 99.9% |
 | NLTK structural checks | 13/13 |
 

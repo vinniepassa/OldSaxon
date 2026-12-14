@@ -155,10 +155,13 @@ const STRONG_OVERRIDES = {
   hauw: { pretSg: ['heu'], pretPl: ['heuw'], pp: ['gihauwan'] },
 };
 
+// Tiefenbach writes plain e where Köbler writes ė: compare table keys with ė folded to e
+const foldE = (s) => s.replace(/ė/g, 'e');
+
 function findOverride(stem) {
   const keys = Object.keys(STRONG_OVERRIDES).sort((a, b) => b.length - a.length);
   for (const k of keys) {
-    if (!stem.endsWith(k)) continue;
+    if (!foldE(stem).endsWith(foldE(k))) continue;
     const before = stem.slice(0, stem.length - k.length);
     if (!before || PREFIXES.includes(before) || PREFIXES.some((p) => before === p)) return [k, STRONG_OVERRIDES[k]];
   }
@@ -392,7 +395,7 @@ const WEAK_NO_GI = ['fūs', 'lôs', 'kėnn', 'nėgl', 'brėng', 'breng'];
 function findWeakOverride(stem) {
   const keys = Object.keys(WEAK1_OVERRIDES).sort((a, b) => b.length - a.length);
   for (const k of keys) {
-    if (!stem.endsWith(k)) continue;
+    if (!foldE(stem).endsWith(foldE(k))) continue;
     const before = stem.slice(0, stem.length - k.length);
     if (!before || PREFIXES.includes(before)) return [k, before, WEAK1_OVERRIDES[k]];
   }
@@ -430,7 +433,8 @@ function weakVerb(spec) {
 
   // class 3: hėbbian, sėggian, libbian
   if (cls === 3) {
-    const t = WEAK3[bare.replace(/^ha/, 'hė').replace(/ien$/, 'ian')];
+    const key3 = foldE(bare).replace(/^ha/, 'he').replace(/ien$/, 'ian');
+    const t = WEAK3[Object.keys(WEAK3).find((k) => foldE(k) === key3)];
     if (!t) cls = /[oō]n$/.test(bare) ? 2 : 1;
     else {
       for (const [k, v] of Object.entries(t.cells)) P(k, v.map((f) => (f.startsWith('*') ? `*${prefix}${f.slice(1)}` : prefix + f)));
@@ -440,7 +444,7 @@ function weakVerb(spec) {
     }
   }
 
-  const noGi = spec.noGi != null ? spec.noGi : (!!prefix || WEAK_NO_GI.some((r) => bare.startsWith(r)));
+  const noGi = spec.noGi != null ? spec.noGi : (!!prefix || WEAK_NO_GI.some((r) => foldE(bare).startsWith(foldE(r))));
   const gi = noGi ? '' : 'gi';
 
   if (cls === 2) {
@@ -763,7 +767,7 @@ export function irregularBase(lemma, list) {
 // Spelling adjustments so fixed tables follow the lemma's orthography
 function adaptSpelling(result, lemma) {
   const useTh = !lemma.includes('đ');
-  const useV = lemma.includes('v') && !lemma.includes('ƀ');
+  const useV = !lemma.includes('ƀ');   // the dictionary (Tiefenbach) writes v for ƀ
   const fix = (f) => {
     let s = f;
     if (useTh) s = s.replace(/đ/g, 'th');
@@ -812,6 +816,11 @@ export function conjugate(spec) {
   }
   if (s.type !== 'strong' && s.type !== 'weak') adaptSpelling(result, lemma);
   if (s.type === 'weak' && Number(s.cls) === 3) adaptSpelling(result, lemma);
+  if (!lemma.includes('ė')) {
+    // the dictionary (Tiefenbach) spells the umlaut-e as plain e
+    for (const k of Object.keys(result.cells)) result.cells[k] = uniq(result.cells[k].map(foldE));
+    result.principalParts = result.principalParts.map(foldE);
+  }
   return result;
 }
 

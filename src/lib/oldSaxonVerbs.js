@@ -1,7 +1,7 @@
 /*
  * Dictionary rows → conjugation specs for the Conjugator.
  *
- * The dictionary (Köbler) gives, for verbs:
+ * The dictionary gives, for verbs (Tiefenbach labels v-1…v-7, v-I…v-III, ptps, anv are stored in these forms):
  *   pos_code  'st. V.' (strong) | 'sw. V.' (weak) | 'anom. V.' (irregular)
  *   stem_class '1', '1a', '1b' … '6' (strong: ablaut class; weak: class + root type)
  * Class VII (reduplicating) verbs and the preterite-presents carry no part of
@@ -81,7 +81,7 @@ export function classifyVerb(r, known) {
   if (pos === 'sw. V.') {
     const raw = (r.stem_class || '').replace(/[?.\s]/g, '');
     let cls = Number(raw[0]) || null;
-    if (cls === 3 && !/(hėbbian|habbian|sėggian|libbian)$/.test(word)) cls = null;
+    if (cls === 3 && !/(hėbbian|hebbian|habbian|habēn|sėggian|seggian|libbian|leven)$/.test(word)) cls = null;
     if (!cls) cls = /[oō]n$/.test(word) ? 2 : /[ie]an$/.test(word) ? 1 : null;
     if (cls === 1 && /[oō]n$/.test(word)) cls = 2;
     if (cls === 2 && /[ie]an$/.test(word)) cls = 1;

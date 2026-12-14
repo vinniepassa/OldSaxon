@@ -26,7 +26,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join('..', 'public', 'old_saxon.db')
+DB = os.path.join('..', 'public', 'old_saxon_tiefenbach.db')
 OUT = os.path.join('..', 'public', 'translator')
 PY = sys.executable
 ENV = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8')   # UTF-8 everywhere, also on Windows
@@ -66,7 +66,7 @@ def main():
     if not os.path.exists(psd):
         sys.exit(f'heliand.psd not found: {psd}')
     if not os.path.exists(os.path.join(HERE, DB)):
-        sys.exit(f'old_saxon.db not found at {os.path.abspath(os.path.join(HERE, DB))}')
+        sys.exit(f'old_saxon_tiefenbach.db not found at {os.path.abspath(os.path.join(HERE, DB))}')
     for d in ('data', 'build', 'data/batches', OUT):
         os.makedirs(os.path.join(HERE, d), exist_ok=True)
 

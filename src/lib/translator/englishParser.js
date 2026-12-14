@@ -29,7 +29,7 @@ const ADVS = {
   then: 'thō', there: 'thar', here: 'hēr', now: 'nū', again: 'eft', also: 'ōk', always: 'simla', ever: 'io',
   well: 'wel', very: 'swīđo', forever: 'simla', often: 'oft', soon: 'sān', still: 'noh', together: 'samad', out: 'ūt', up: 'up', forth: 'forth', never: 'nio', yet: 'thoh', thence: 'thanan',
 };
-const CONJ = { and: ['ėndi', 'and'], but: ['ak', 'but'], or: ['eftho', 'or'] };
+const CONJ = { and: ['endi', 'and'], but: ['ak', 'but'], or: ['eftho', 'or'] };
 const SUBS = { that: 'that', if: 'ef', when: 'thō', because: 'hwand', where: 'thar', as: 'sō', until: 'unthat', while: 'sō' };
 const WH = { who: ['m', 'nom'], whom: ['m', 'acc'], what: ['n', null] };
 const WH_ADV = { where: 'hwār', how: 'hwō', why: 'hwī' };
@@ -93,7 +93,10 @@ const adjRows = (lex, w) => {
   const r = lex.lookupEnglish(w, 'ADJ');
   if (r.length) return r;
   const v = viaSyn(lex, w, 'ADJ');
-  return v ? v.rows : [];
+  if (v) return v.rows;
+  // cardinal numerals agree with their noun like adjectives ("one man" → ên man)
+  return /^(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|hundred|thousand)$/.test(w)
+    ? lex.lookupEnglish(w, 'NUM') : [];
 };
 
 /** Parse an English NP starting at i; returns { np, next } or null. */
@@ -201,7 +204,8 @@ function parseNP(toks, i, lex, notes) {
   } else {
     const row = head.rows[0].row;
     np = {
-      kind: 'noun', row, lemma: row.word, num: head.num, gender: lex.nounGender(row), det, adjs, gen: null,
+      // 'people' = liudi, a plural in Old Saxon
+      kind: 'noun', row, lemma: row.word, num: head.lemma === 'people' && row.word === 'liud' ? 'pl' : head.num, gender: lex.nounGender(row), det, adjs, gen: null,
       proper: proper || !!PROPER[head.lemma], en: head.lemma,
     };
     if (indefinite) np.indefinite = true;

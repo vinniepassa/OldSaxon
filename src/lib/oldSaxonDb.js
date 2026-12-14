@@ -2,7 +2,8 @@
  * Dictionary access for the Declinator.
  *
  *  - Loads sql.js (SQLite compiled to WebAssembly) from a CDN, then
- *    downloads public/old_saxon.db once and keeps the `entries` table
+ *    downloads public/old_saxon_tiefenbach.db (Tiefenbach, Altsächsisches Handwörterbuch, 2010)
+ *    once and keeps the `entries` table
  *    in memory for instant search.
  *  - Converts a dictionary row into engine entries:
  *        [lemma, num, decl, gender, cat]  (see declensionEngine.js)
@@ -14,7 +15,7 @@
 // https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/ into /public and set
 // SQL_JS_BASE to `${process.env.PUBLIC_URL}/`.
 const SQL_JS_BASE = 'https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/';
-const DB_URL = `${process.env.PUBLIC_URL || ''}/old_saxon.db`;
+const DB_URL = `${process.env.PUBLIC_URL || ''}/old_saxon_tiefenbach.db`;
 
 let loadPromise = null;
 
@@ -37,7 +38,7 @@ export function loadDictionary() {
       await loadScript(`${SQL_JS_BASE}sql-wasm.js`);
       const SQL = await window.initSqlJs({ locateFile: (f) => `${SQL_JS_BASE}${f}` });
       const res = await fetch(DB_URL);
-      if (!res.ok) throw new Error(`Could not download the dictionary (${res.status}). Is old_saxon.db in /public?`);
+      if (!res.ok) throw new Error(`Could not download the dictionary (${res.status}). Is old_saxon_tiefenbach.db in /public?`);
       const db = new SQL.Database(new Uint8Array(await res.arrayBuffer()));
       const result = db.exec(`
         SELECT id, lemma, homograph, lemma_clean, variant_spellings, frequency,
@@ -78,7 +79,7 @@ export function headword(lemmaClean) {
   return m ? m[0].normalize('NFC').toLowerCase() : '';
 }
 
-/** Drop Köbler's grammatical labels from glosses: "mother (F.) superior" → "mother superior". */
+/** Drop grammatical labels from glosses ("mother (F.) superior" → "mother superior"; Köbler-style data). */
 export function cleanGloss(s) {
   if (!s) return '';
   const cleaned = s
@@ -247,24 +248,26 @@ export function numeralAnalysis(lemma) {
 // Closed-class words whose dictionary rows lack usable POS information.
 // key: headword → [allowed pos_codes, analysis factory, fallback English]
 const SPECIAL = {
-  ik: [[''], () => pronounAnalysis('1st'), 'I'],
-  'thū': [[''], () => pronounAnalysis('2nd'), 'you (sg.)'],
-  'hē': [[''], () => pronounAnalysis('3rd'), 'he, she, it'],
+  ik: [['', 'Pron.'], () => pronounAnalysis('1st'), 'I'],
+  'thū': [['', 'Pron.'], () => pronounAnalysis('2nd'), 'you (sg.)'],
+  'hē': [['', 'Pron.'], () => pronounAnalysis('3rd'), 'he, she, it'],
   it: [[''], () => pronounAnalysis('3rd'), 'it'],
   siu: [[''], () => pronounAnalysis('3rd'), 'she, they'],
   'hwē': [['', 'Pron.'], () => pronounAnalysis('int'), 'who'],
   hwat: [['Pron.'], () => pronounAnalysis('int'), 'what'],
-  'mīn': [[''], () => determinerAnalysis('poss', 'mīn'), 'my'],
-  'thīn': [[''], () => determinerAnalysis('poss', 'thīn'), 'your (sg.)'],
-  'sīn': [[''], () => determinerAnalysis('poss', 'sīn'), 'his, its'],
-  'ūsa': [[''], () => determinerAnalysis('poss', 'ūser'), 'our'],
-  'ūser': [[''], () => determinerAnalysis('poss', 'ūser'), 'our'],
-  iuwa: [[''], () => determinerAnalysis('poss', 'iuwar'), 'your (pl.)'],
-  iuwar: [[''], () => determinerAnalysis('poss', 'iuwar'), 'your (pl.)'],
+  'mīn': [['', 'Pron.'], () => determinerAnalysis('poss', 'mīn'), 'my'],
+  'thīn': [['', 'Pron.'], () => determinerAnalysis('poss', 'thīn'), 'your (sg.)'],
+  'sīn': [['', 'Pron.'], () => determinerAnalysis('poss', 'sīn'), 'his, its'],
+  'ūsa': [['', 'Pron.'], () => determinerAnalysis('poss', 'ūser'), 'our'],
+  'ūser': [['', 'Pron.'], () => determinerAnalysis('poss', 'ūser'), 'our'],
+  iuwa: [['', 'Pron.'], () => determinerAnalysis('poss', 'iuwar'), 'your (pl.)'],
+  iuwar: [['', 'Pron.'], () => determinerAnalysis('poss', 'iuwar'), 'your (pl.)'],
+  the: [['Pron.'], () => determinerAnalysis('dem-thē'), 'the, that'],          // Tiefenbach: THE, THAT, THIU (art)
   that: [['Konj.'], () => determinerAnalysis('dem-thē'), 'the, that'],
   these: [[''], () => determinerAnalysis('dem-these'), 'this'],
-  thit: [[''], () => determinerAnalysis('dem-these'), 'this'],
-  thius: [[''], () => determinerAnalysis('dem-these'), 'this'],
+  thesa: [['Pron.'], () => determinerAnalysis('dem-these'), 'this'],           // Tiefenbach: [THESA], THIT, THIUS
+  thit: [['', 'Pron.'], () => determinerAnalysis('dem-these'), 'this'],
+  thius: [['', 'Pron.'], () => determinerAnalysis('dem-these'), 'this'],
   'ên': [['Adj.'], () => numeralAnalysis('ên'), 'one'],
   'twêne': [['Num.'], () => numeralAnalysis('twêne'), 'two'],
   'twā': [['Num.'], () => numeralAnalysis('twêne'), 'two'],
@@ -272,7 +275,7 @@ const SPECIAL = {
   thria: [['Num.'], () => numeralAnalysis('thrīa'), 'three'],
   'thrīe': [['Num.'], () => numeralAnalysis('thrīa'), 'three'],
   thriu: [['Num.'], () => numeralAnalysis('thrīa'), 'three'],
-  // nd-stem nouns listed without part of speech
+  // nd-stem nouns listed without part of speech (Köbler database)
   friund: [[''], () => nounAnalysis('friund', 'nd', 'M'), 'friend'],
   'fīund': [[''], () => nounAnalysis('fīund', 'nd', 'M'), 'enemy'],
 };

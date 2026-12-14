@@ -30,6 +30,7 @@ export function normKey(s) {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/uu/g, 'w')
+    .replace(/^i(?=[aeouy])/, 'j')                       // iungaro = jungaro (manuscript i for j)
     .replace(/qu/g, 'kw')
     .replace(/c/g, 'k')
     .replace(/v/g, 'b');
@@ -88,7 +89,7 @@ function fw(forms, a) {
 }
 fw('ni ne', { pos: 'NEG', en: 'not', lemma: 'ni' });
 fw('nio neo nie', { pos: 'ADV', en: 'never', lemma: 'nio', neg: true });
-fw('ėndi endi ende enti inti', { pos: 'CONJ', en: 'and', lemma: 'ėndi' });
+fw('endi ende enti inti', { pos: 'CONJ', en: 'and', lemma: 'endi' });
 fw('ak ac', { pos: 'CONJ', en: 'but', lemma: 'ak' });
 fw('eftho eftha efthe', { pos: 'CONJ', en: 'or', lemma: 'eftho' });
 fw('ok ōk', { pos: 'ADV', en: 'also', lemma: 'ōk' });
@@ -183,11 +184,15 @@ function parseFeats(s) {
 export function sensesOf(row) {
   if (!row) return [];
   if (row._senses) return row._senses;
-  const raw = (row.english || '').split(',').map((s) => s.trim()).filter(Boolean);
+  // Tiefenbach glosses: "to see, look (at), behold, + g to pay attention to; …" — senses before the first ';'
+  // and before any valence note, without "sb"/"sth" placeholders
+  const main = (row.english || '').split(';')[0].split(/,?\s\+\s/)[0];
+  const raw = main.split(',').map((s) => s.trim().replace(/\s+(sb|sth|sb's|oneself)$/g, '').replace(/\s+(sb|sth)\s+/g, ' ')).filter(Boolean);
   const isVerb = row.verb && row.verb.ok;
   const out = [];
   for (let s of raw) {
     s = s.replace(/[?!]/g, '').replace(/\s+/g, ' ').trim();
+    s = s.replace(/\s*\([^)]*\)/g, '').replace(/\/\S*/g, '').trim();   // "one (and the same)" → "one"; "for/out" → "for"
     if (!s || s.includes('(') || s.length > 30) continue;
     if (isVerb) s = s.replace(/^to /, '');
     else s = s.replace(/^(a|an|the) /, '');
@@ -225,17 +230,22 @@ function nounGender(row) {
 // Preferred Old Saxon words for frequent English words (the dictionary often lists rarer
 // synonyms with the same gloss). Edit freely.
 export const PREFERRED = {
-  good: 'gōd', city: 'burg', sea: 'sêo', boat: 'skip', ship: 'skip', king: 'kuning', lord: 'drohtīn', child: 'barn',
-  word: 'word', man: 'man', woman: 'wīf', wife: 'wīf', go: 'gangan', give: 'gevan', say: 'sėggian', see: 'sehan',
-  come: 'kuman', speak: 'sprekan', son: 'sunu', mother: 'mōdar', father: 'fadar', people: 'liudi', world: 'werold',
+  good: 'gōd', city: 'burg', sea: 'sêu', boat: 'skip', ship: 'skip', king: 'kuning', lord: 'drohtin', child: 'barn',
+  word: 'word', man: 'mann', woman: 'wīf', wife: 'wīf', go: 'gangan', give: 'gevan', say: 'seggian', see: 'sehan',
+  come: 'kuman', speak: 'sprekan', son: 'sunu', mother: 'mōdar', father: 'fadar', people: 'liud', world: 'werold',
   heaven: 'himil', earth: 'ertha', light: 'lioht', day: 'dag', night: 'naht', house: 'hūs', god: 'god', holy: 'hêlag',
-  great: 'mikil', big: 'mikil', bad: 'ubil', evil: 'ubil', know: 'witan', have: 'hėbbian', become: 'werthan',
+  great: 'mikil', big: 'mikil', bad: 'uvil', evil: 'uvil', know: 'witan', have: 'hebbian', become: 'werthan',
   hear: 'hôrian', take: 'niman', love: 'minnion', water: 'watar', bread: 'brôd', friend: 'friund', heart: 'herta',
 };
 
 // ───────────────────────────────────────────────────────────────────
 // The lexicon
 // ───────────────────────────────────────────────────────────────────
+
+const ACCENTED = /[āēīōūâêîôûǣ]/g;
+function accents(w) {
+  return new Set((String(w).toLowerCase().normalize('NFC').match(ACCENTED) || []).map((c) => c.normalize('NFD')[0]));
+}
 
 export function buildLexicon(rows, heliand = { forms: {}, lemmas: {}, frames: {}, preps: {} }) {
   if (!rows.some((r) => r.verb !== undefined)) annotateVerbs(rows);
@@ -530,7 +540,28 @@ export function buildLexicon(rows, heliand = { forms: {}, lemmas: {}, frames: {}
   return {
     rows,
     byId,
-    analyze: (token) => index.get(normKey(token)) || [],
+    analyze: (token) => {
+      const key = normKey(token);
+      let list = index.get(key);
+      if (!list) {
+        // spelling variants of the normalised editions: epenthetic vowels (jungarun = jungrun),
+        // -un/-on endings (jungrun = jungron)
+        const k1 = key.replace(/([bdgkptfvhwszn])[aeiou]([rln])(?=[aeiou])/g, '$1$2');
+        const swap = (k) => (k.endsWith('un') ? k.slice(0, -2) + 'on' : k.endsWith('on') ? k.slice(0, -2) + 'un' : k);
+        for (const k of [k1, swap(key), swap(k1)]) {
+          if (k !== key && index.get(k)) { list = index.get(k); break; }
+        }
+      }
+      list = list || [];
+      // a word typed with length marks (gōdo, ên) prefers lemmas spelt with the same marks (gōd 'good', not god 'God')
+      const acc = accents(token);
+      if (!acc.size || list.length < 2) return list;
+      const fit = (a) => {
+        const la = accents(a.lemma || '');
+        return [...acc].every((c) => la.has(c)) ? 1.6 : 0.5;
+      };
+      return list.map((a) => ({ ...a, weight: a.weight * fit(a) })).sort((x, y) => y.weight - x.weight);
+    },
     lookupEnglish,
     senses: sensesOf,
     nounGender,

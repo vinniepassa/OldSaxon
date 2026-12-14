@@ -1,6 +1,6 @@
 """Compact HeliPaD data for the in-browser Translator → public/translator/heliand.json
 
-    python3 pipeline/build_runtime_data.py pipeline/grammar/out ../public/translator/heliand.json ../public/old_saxon.db
+    python3 pipeline/build_runtime_data.py pipeline/grammar/out ../public/translator/heliand.json ../public/old_saxon_tiefenbach.db
 
 Contents
   forms   normalised form → [[helipad_lemma, db_id, tag, feats, count], …]   (every attested form)
@@ -14,7 +14,9 @@ import json, re, sys, unicodedata
 def norm(s):
     s = s.lower().replace('ƀ', 'b').replace('đ', 'th').replace('æ', 'ae')
     s = ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
-    s = s.replace('uu', 'w').replace('qu', 'kw').replace('c', 'k').replace('v', 'b')
+    s = s.replace('uu', 'w')
+    s = re.sub(r'^i(?=[aeouy])', 'j', s)                 # manuscript i for j: iungron = jungron
+    s = s.replace('qu', 'kw').replace('c', 'k').replace('v', 'b')
     return s
 
 def adjective_ids(db_path):

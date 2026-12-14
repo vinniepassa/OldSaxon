@@ -22,10 +22,10 @@
 
 // Verbs whose English rendering does not come from the dictionary's first sense.
 export const VERB_ENGLISH = {
-  wesan: 'be', werthan: 'become', 'hėbbian': 'have', hebbian: 'have', skulan: 'shall', mugan: 'can',
+  wesan: 'be', werthan: 'become', hebbian: 'have', skulan: 'shall', mugan: 'can',
   willian: 'want', 'mōtan': 'may', motan: 'may', kunnan: 'know how', thurvan: 'need', witan: 'know',
   'dōn': 'do', 'gān': 'go', gangan: 'go', 'stān': 'stand', kwethan: 'say', quethan: 'say',
-  'sėggian': 'say', seggian: 'say', kuman: 'come', sehan: 'see', 'gevan': 'give', 'geƀan': 'give',
+  seggian: 'say', kuman: 'come', sehan: 'see', 'gevan': 'give', 'geƀan': 'give',
 };
 // Modal auxiliaries: Old Saxon lemma → [English present, English past]
 export const MODALS = {

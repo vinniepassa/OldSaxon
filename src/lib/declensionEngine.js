@@ -1024,7 +1024,20 @@ export const ADJECTIVE_DECLS = ['str-ao', 'str-jao', 'str-wao', 'str-u', 'wk-n']
 export const NUMERAL_DECLS = ['card'];
 const CATEGORIES = ['noun', 'pronoun', 'determiner', 'adjective', 'numeral'];
 
+/**
+ * Spelling of the output follows the lemma: the Tiefenbach dictionary (the app's dictionary) writes
+ * the umlaut-e as plain e, so ė appears in the forms only when the lemma itself is spelt with ė.
+ */
 export function decline(entry) {
+  const res = declineRaw(entry);
+  const lemma = Array.isArray(entry) ? String(entry[0]) : '';
+  if (lemma.includes('ė') || !res || typeof res !== 'object') return res;
+  const out = {};
+  for (const [k, v] of Object.entries(res)) out[k] = Array.isArray(v) ? [...new Set(v.map((f) => (typeof f === 'string' ? f.replace(/ė/g, 'e') : f)))] : v;
+  return out;
+}
+
+function declineRaw(entry) {
   if (!Array.isArray(entry) || entry.length < 3) throw new Error('entry needs at least [lemma, num, decl]');
   const lemma = String(entry[0]).toLowerCase().trim();
   const num = String(entry[1]).toLowerCase().trim();

@@ -353,7 +353,9 @@ export default function About() {
           <p className="text-red-100 text-lg leading-relaxed">
             A digital toolkit for studying Old Saxon (Old Low German). It offers phonetic transcription and full
             declension and conjugation tables, and a rule-based translator between Old Saxon and English, built on a
-            lexical database of about 8,600 dictionary entries and on the syntactically annotated Heliand.
+            lexical database of about 6,600 entries taken from Heiko Tiefenbach's <em>Altsächsisches Handwörterbuch /
+            A Concise Old Saxon Dictionary</em> (2010), in its standardized orthography, and on the syntactically
+            annotated Heliand.
           </p>
         </div>
 
@@ -556,7 +558,7 @@ export default function About() {
             <li>Holthausen, F. <em>Altsächsisches Elementarbuch</em>. 2nd ed. Heidelberg: Winter, 1921.</li>
             <li>Cathey, J. E. <em>Old Saxon</em>. Languages of the World/Materials 252. Munich: Lincom, 2000.</li>
             <li>Tiefenbach, H. <em>Altsächsisches Handwörterbuch / A Concise Old Saxon Dictionary</em>. Berlin: De Gruyter, 2010.</li>
-            <li>Köbler, G. <em>Altsächsisches Wörterbuch</em> (online edition).</li>
+            <li>Köbler, G. <em>Altsächsisches Wörterbuch</em> (online edition); the lexical source of earlier versions of these tools.</li>
             <li>Behaghel, O. (ed.), rev. B. Taeger. <em>Heliand und Genesis</em>. 10th ed. Tübingen: Niemeyer, 1996.</li>
             <li>Ringe, D. &amp; A. Taylor. <em>The Development of Old English</em>. Oxford: OUP, 2014.</li>
             <li>Fulk, R. D. <em>A Comparative Grammar of the Early Germanic Languages</em>. Amsterdam: Benjamins, 2018.</li>

@@ -2,7 +2,7 @@
 """
 Extract a probabilistic, feature-annotated Old Saxon grammar from HeliPaD.
 
-    python3 extract_grammar.py heliand.psd old_saxon.db OUTDIR
+    python3 extract_grammar.py heliand.psd old_saxon_tiefenbach.db OUTDIR
 
 Outputs (in OUTDIR):
   grammar_full.json     every production with counts (after cleaning)
@@ -383,7 +383,22 @@ def link_key(s):
     s = (s or '').lower().replace('ƀ', 'v').replace('đ', 'th').replace('æ', 'ae')
     s = unicodedata.normalize('NFD', s)
     s = ''.join(ch for ch in s if not unicodedata.combining(ch))
-    return s.replace('uu', 'w').replace('c', 'k')
+    return s.replace('uu', 'w').replace('qu', 'kw').replace('c', 'k')
+
+
+def loose_key(s):
+    """link_key with doubled consonants collapsed (HeliPaD grim, giwit ~ Tiefenbach GRIMM, GIWITT)."""
+    return re.sub(r'([b-df-hj-np-tv-z])\1', r'\1', link_key(s))
+
+
+# HeliPaD lemma → dictionary headword where the two normalise differently (Tiefenbach's dictionary)
+LEMMA_ALIASES = {
+    'ne': 'ni', 'te': 'ti', 'these': 'thesa', 'gi': 'thū', 'it': 'hē', 'siu': 'hē', 'iru': 'hē', 'is': 'hē',
+    'wit': 'ik', 'eo': 'io', 'filo': 'filu', 'bethia': 'bêthie', 'bethiu': 'bêthie', 'jungaro': 'jungro',
+    'fiund': 'fīond', 'seo': 'sêu', 'liudi': 'liud', 'ferah': 'ferh', 'lovian': 'lovon', 'findan': 'fīthan',
+    'up': 'upp', 'simbla': 'simla', 'newan': 'nevan', 'tesamna': 'tisamne', 'untat': 'unthat', 'ge': 'ja',
+    'gihwe': 'gihwē', 'eowiht': 'iowiht', 'simnon': 'simla', 'kwethan': 'quethan', 'man': 'mann',
+}
 
 
 def headword(s):
@@ -399,10 +414,18 @@ def load_dictionary(db_path):
     ):
         hw = headword(lemma_clean)
         if hw:
-            index[link_key(hw)].append({
-                'id': eid, 'lemma': hw, 'pos': pos or '', 'gender': gender, 'class': stem,
-                'english': eng or '', 'crossref': bool(cross),
-            })
+            e = {'id': eid, 'lemma': hw, 'pos': pos or '', 'gender': gender, 'class': stem,
+                 'english': eng or '', 'crossref': bool(cross)}
+            index[link_key(hw)].append(e)
+            index['~' + loose_key(hw)].append(e)
+    # headword variants (Tiefenbach: "hē, siu, it", "fi(u)war") link too, with lower priority
+    try:
+        for eid, variants in con.execute('select id, variant_spellings from entries'):
+            for v in json.loads(variants or '[]'):
+                for e in [x for xs in index.values() for x in xs if x['id'] == eid][:1]:
+                    index['=' + link_key(headword(v))].append(e)
+    except Exception:
+        pass
     notes = {}
     for eid, gn in con.execute("select id, grammatical_notes from entries where grammatical_notes <> ''"):
         notes[eid] = gn
@@ -670,7 +693,9 @@ def main(psd_path, db_path, outdir):
     lexicon, linked_tokens, total_tokens = {}, 0, 0
     for lemma, d in lex.items():
         base = d['tags'].most_common(1)[0][0]
-        entry = pick_entry(index.get(link_key(lemma), []), base)
+        key = link_key(LEMMA_ALIASES.get(lemma, lemma))
+        cands = index.get(key) or index.get('=' + key) or index.get('~' + loose_key(LEMMA_ALIASES.get(lemma, lemma)), [])
+        entry = pick_entry(cands, base)
         n = sum(d['tags'].values())
         total_tokens += n
         if entry:

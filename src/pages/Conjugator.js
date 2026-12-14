@@ -21,8 +21,8 @@ const MOOD_STYLE = {
 const PRINCIPAL_LABELS = ['Infinitive', '1st sg. present', '1st/3rd sg. preterite', 'Plural preterite', 'Past participle'];
 
 const EXAMPLES = [
-  'rīdan', 'biodan', 'bindan', 'helpan', 'beran', 'geƀan', 'faran', 'hêtan', 'fallan', 'werthan',
-  'hôrian', 'frėmmian', 'salƀon', 'sōkian', 'hėbbian', 'witan', 'mugan', 'wesan', 'dōn', 'willian',
+  'rīdan', 'biodan', 'bindan', 'helpan', 'beran', 'gevan', 'faran', 'hêtan', 'fallan', 'werthan',
+  'hôrian', 'fremmian', 'salvon', 'sōkian', 'hebbian', 'witan', 'mugan', 'wesan', 'dōn', 'willian',
 ];
 
 const CLASS_HINTS = {
@@ -30,13 +30,13 @@ const CLASS_HINTS = {
   II: 'io/ū – ô – u – o (biodan, brūkan)',
   III: 'e/i + two consonants (bindan, helpan)',
   IV: 'e + liquid/nasal (beran, niman)',
-  V: 'e + other consonant (geƀan, sehan)',
+  V: 'e + other consonant (gevan, sehan)',
   VI: 'a – ō – ō – a (faran)',
   VII: 'ê/ā/ô/ō or a + two consonants (hêtan, fallan)',
 };
 const PRETPRES_GLOSS = {
   witan: 'know', 'êgan': 'own', dugan: 'be useful', kunnan: 'can', unnan: 'grant', durran: 'dare',
-  'thurƀan': 'need', munan: 'think', skulan: 'shall', mugan: 'may', 'mōtan': 'must',
+  thurvan: 'need', 'thurƀan': 'need', munan: 'think', skulan: 'shall', mugan: 'may', 'mōtan': 'must',
 };
 const ANOM_GLOSS = { wesan: 'be', 'dōn': 'do', 'gān': 'go', 'stān': 'stand', willian: 'want' };
 

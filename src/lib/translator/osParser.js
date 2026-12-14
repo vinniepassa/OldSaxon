@@ -190,10 +190,10 @@ function chunk(toks, choice) {
       items.splice(i, 2);
     }
   }
-  // "brôd ėndi watar": two noun phrases in the same case joined by a coordinating conjunction
+  // "brôd endi watar": two noun phrases in the same case joined by a coordinating conjunction
   for (let i = 0; i + 2 < items.length; i++) {
     const [a, b, c] = items.slice(i, i + 3);
-    if (a.type === 'np' && b.type === 'adv' && b.a.pos === 'CONJ' && ['ėndi', 'eftho'].includes(b.a.lemma)
+    if (a.type === 'np' && b.type === 'adv' && b.a.pos === 'CONJ' && ['endi', 'eftho'].includes(b.a.lemma)
       && c.type === 'np' && a.feats.case === c.feats.case) {
       a.coord = { conj: b.a.lemma === 'eftho' ? 'or' : 'and', item: c };
       a.feats = { ...a.feats, num: 'pl', coordNum: true };

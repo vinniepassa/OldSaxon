@@ -1,4 +1,4 @@
-"""old_saxon.db → data/rows.json (the `entries` columns the app reads), so Node scripts see what the browser sees."""
+"""old_saxon_tiefenbach.db → data/rows.json (the `entries` columns the app reads), so Node scripts see what the browser sees."""
 import json, sqlite3, sys
 
 COLS = ('id, lemma, homograph, lemma_clean, variant_spellings, frequency, pos_code, pos_full, gender, stem_class, '

@@ -18,7 +18,7 @@ export function osNP(np, lex) {
     const a = osNP({ ...np, coord: null }, lex);
     const b = osNP({ ...np.coord.np, case: np.case }, lex);
     if (!a || !b) return null;
-    return [...a, np.coord.conj === 'or' ? 'eftho' : 'ėndi', ...b];
+    return [...a, np.coord.conj === 'or' ? 'eftho' : 'endi', ...b];
   }
   const { case: cas, num } = np;
   if (np.kind === 'pron') {

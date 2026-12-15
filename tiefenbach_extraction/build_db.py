@@ -99,6 +99,14 @@ def gloss_parts(rec, lab_rest_lat):
     return de, en, idioms
 
 
+# glosses the OCR got wrong beyond repair (German word or noise in the English column)
+GLOSS_PATCHES = {
+    ('sorga', 'st. F.'): 'sorrow, care, grief, anxiety',
+    ('hildi', 'st. F.'): 'battle, fighting power',
+    ('lôga', 'st. F.'): 'lye',
+    ('fiuhtia', 'st. F.'): 'spruce, pine-tree',
+}
+
 def fix_ocr_words(s):
     s = re.sub(r'\b[1t][o0]\b', 'to', s)
     s = re.sub(r'^[§/|`\'"!]+\s*', '', s)
@@ -178,6 +186,10 @@ def main(records_path, sets_path, entries_path, out_db):
         display = clean_display(display)
         de, en = check_text(de, 'de'), check_text(en, 'en')
         idioms = ' '.join('◊' if is_sep_token(t) else t for t in (idioms or '').split())
+        if pos_code and pos_code.endswith('V.') and pos_code != 'Adv.':
+            # 'to' misread at the start of a verb sense: 'fo see', 'fto miss', 'toO grasp'
+            en = re.sub(r'(^|[,;]\s*)(?:fto|fo|toO|tO|t0)\s', r'\1to ', en)
+        en = GLOSS_PATCHES.get((lemma, pos_code), en)
         rows.append(dict(
             rec=i, page=r['page'] - 47 + 1, lemma=display, lemma_clean=lemma, variants=variants, homograph=homo,
             pos_code=pos_code, pos_full=pos_full, gender=gender, stem_class=stem,

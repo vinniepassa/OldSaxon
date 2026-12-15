@@ -7,12 +7,13 @@
  *
  * rows     prepared dictionary rows (loadDictionary())
  * heliand  public/translator/heliand.json   (attested forms, verb frames, preposition cases)
- * memory   public/translator/memory.json    (the filtered parallel corpus; optional)
+ * memory   public/translator/memory.json    (Heliand sentences with their English translation; optional)
  * synonyms public/translator/synonyms.json  (WordNet fallbacks for English words missing from the glosses; optional)
+ * senses   public/translator/senses.json    (preferred English per entry, learned from the aligned Heliand; optional)
  *
- * Each sentence result: { input, output, source: 'memory'|'grammar', gloss: [...], notes: [...], similar: [...] }
+ * Each sentence result: { input, output, source: 'memory'|'grammar', reference, gloss: [...], notes: [...], similar: [...] }
  */
-import { buildLexicon, normKey } from './osLexicon';
+import { buildLexicon, normKey, sensesOf } from './osLexicon';
 import { parseOs } from './osParser';
 import { realizeSentence, englishOf } from './englishRealizer';
 import { parseEnglish, setSynonyms } from './englishParser';
@@ -23,13 +24,14 @@ const osKey = (s) => normKey(s).replace(/[^\p{L} ]/gu, ' ').replace(/\s+/g, ' ')
 
 export class TranslationMemory {
   constructor(pairs = []) {
-    this.pairs = pairs; // [os, en, score]
+    this.pairs = pairs; // [os, en, score, osManuscript?, reference?]
     this.byOs = new Map();
     this.byEn = new Map();
     this.wordsOs = new Map();
     this.wordsEn = new Map();
     pairs.forEach((p, i) => {
       this.byOs.set(osKey(p[0]), i);
+      if (p[3]) this.byOs.set(osKey(p[3]), i);                  // the manuscript spelling finds the line too
       this.byEn.set(enKey(p[1]), i);
       for (const w of new Set(osKey(p[0]).split(' '))) (this.wordsOs.get(w) || this.wordsOs.set(w, []).get(w)).push(i);
       for (const w of new Set(enKey(p[1]).split(' '))) (this.wordsEn.get(w) || this.wordsEn.set(w, []).get(w)).push(i);
@@ -59,7 +61,11 @@ export class TranslationMemory {
   }
 }
 
-export function createTranslator({ rows, heliand, memory = [], synonyms = null }) {
+export function createTranslator({ rows, heliand, memory = [], synonyms = null, senses = null }) {
+  if (senses) {
+    applySenses(rows, senses.rows || senses);
+    if (senses.extra) heliand = { ...heliand, extra: senses.extra };
+  }
   const lex = buildLexicon(rows, heliand);
   setSynonyms(synonyms);
   const tm = new TranslationMemory(memory);
@@ -74,6 +80,7 @@ export function createTranslator({ rows, heliand, memory = [], synonyms = null }
         input,
         output,
         source: hit ? 'memory' : 'grammar',
+        reference: hit ? hit[4] || null : null,
         gloss: s.gloss,
         notes: s.gloss.filter((g) => !g.known).map((g) => `“${g.form}” is not a known Old Saxon form.`),
         similar: tm.similar(input, 'os'),
@@ -88,15 +95,22 @@ export function createTranslator({ rows, heliand, memory = [], synonyms = null }
     for (const s of parseEnglish(text, lex)) {
       const input = text;
       if (!s.clauses.length) {
-        sentences.push({ input, output: '', source: 'grammar', gloss: [], notes: s.notes, similar: tm.similar(text, 'en') });
+        const direct = tm.exact(text, 'en');
+        sentences.push({
+          input, output: direct ? direct[0] : '', source: direct ? 'memory' : 'grammar', reference: direct ? direct[4] || null : null,
+          gloss: [], notes: direct ? [] : s.notes, similar: tm.similar(text, 'en'),
+        });
         continue;
       }
       const output = osSentence(s, lex, { lenient: true }) || '';
-      const hit = tm.exact(realizeSentence(s, {}), 'en');
+      const direct = tm.exact(text, 'en');                         // the English of a Heliand line, as typed
+      const hit = direct || tm.exact(realizeSentence(s, {}), 'en');
+      const useHit = hit && (direct || !s.notes.length);
       sentences.push({
         input,
-        output: hit && !s.notes.length ? hit[0] : output,
-        source: hit ? 'memory' : 'grammar',
+        output: useHit ? hit[0] : output,
+        source: useHit ? 'memory' : 'grammar',
+        reference: useHit ? hit[4] || null : null,
         gloss: glossClauses(s),
         notes: s.notes,
         similar: tm.similar(text, 'en'),
@@ -128,4 +142,15 @@ export function createTranslator({ rows, heliand, memory = [], synonyms = null }
 
 function caseOf(role, c) {
   return role === 'SBJ' ? 'nom' : role === 'OB2' ? 'dat' : role === 'OB1' ? c.ob1Case || 'acc' : 'nom';
+}
+
+/** Learned sense preferences (public/translator/senses.json, from the aligned Heliand): put the preferred English first. */
+function applySenses(rows, senses) {
+  for (const row of rows) {
+    const pref = senses[row.id];
+    if (!pref || row._sensePref === pref) continue;
+    const s = sensesOf(row);
+    row._senses = [pref, ...s.filter((x) => x !== pref)];
+    row._sensePref = pref;
+  }
 }

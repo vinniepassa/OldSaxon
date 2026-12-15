@@ -352,10 +352,7 @@ export default function About() {
           </div>
           <p className="text-red-100 text-lg leading-relaxed">
             A digital toolkit for studying Old Saxon (Old Low German). It offers phonetic transcription and full
-            declension and conjugation tables, and a rule-based translator between Old Saxon and English, built on a
-            lexical database of about 6,600 entries taken from Heiko Tiefenbach's <em>Altsächsisches Handwörterbuch /
-            A Concise Old Saxon Dictionary</em> (2010), in its standardized orthography, and on the syntactically
-            annotated Heliand.
+            declension and conjugation tables, and a rule-based translator between Old Saxon and English.
           </p>
         </div>
 

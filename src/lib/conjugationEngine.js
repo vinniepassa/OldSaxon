@@ -672,7 +672,7 @@ const ANOMALOUS = {
   wesan: {
     label: 'irregular verb (athematic present + strong class V preterite)',
     cells: {
-      'pres.ind.1sg': ['bium', 'biun', 'bion'], 'pres.ind.2sg': ['bist', 'bis'], 'pres.ind.3sg': ['ist', 'is'],
+      'pres.ind.1sg': ['bium', 'biun', 'bion'], 'pres.ind.2sg': ['bist', 'bis'], 'pres.ind.3sg': ['is', 'ist'],
       'pres.ind.pl': ['sind', 'sint', 'sindun', 'sundon'],
       'pres.subj.1sg': ['sī'], 'pres.subj.2sg': ['sīs'], 'pres.subj.3sg': ['sī'], 'pres.subj.pl': ['sīn'],
       'pres.imp.2sg': ['wis'], 'pres.imp.pl': ['wesad'], inf: ['wesan'], 'part.pres': ['wesandi'],

@@ -1,6 +1,6 @@
 """Compact HeliPaD data for the in-browser Translator → public/translator/heliand.json
 
-    python3 pipeline/build_runtime_data.py pipeline/grammar/out ../public/translator/heliand.json ../public/old_saxon_tiefenbach.db
+    python3 build_runtime_data.py grammar/out public/translator/heliand.json old_saxon.db [names.json]
 
 Contents
   forms   normalised form → [[helipad_lemma, db_id, tag, feats, count], …]   (every attested form)
@@ -15,7 +15,7 @@ def norm(s):
     s = s.lower().replace('ƀ', 'b').replace('đ', 'th').replace('æ', 'ae')
     s = ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
     s = s.replace('uu', 'w')
-    s = re.sub(r'^i(?=[aeouy])', 'j', s)                 # manuscript i for j: iungron = jungron
+    s = re.sub(r'^i(?=[aeouy])', 'j', s)
     s = s.replace('qu', 'kw').replace('c', 'k').replace('v', 'b')
     return s
 
@@ -33,15 +33,33 @@ def adjective_ids(db_path):
     return out
 
 
-def main(src, dst, db_path=None):
+# HeliPaD lemmas the automatic linking sent to the wrong dictionary entry (HeliPaD lemma → headword, or None)
+RELINK = {'al': 'all', 'for': 'fur(i)', 'we': None}
+
+def relink_ids(db_path):
+    import sqlite3
+    out = {}
+    if not db_path:
+        return out
+    con = sqlite3.connect(db_path)
+    for k, head in RELINK.items():
+        r = con.execute('select id from entries where lemma = ? or lemma_clean = ?', (head, head)).fetchone() if head else None
+        out[k] = r[0] if r else None
+    return out
+
+def main(src, dst, db_path=None, names_path=None):
     adj_ids = adjective_ids(db_path)
     lex = json.load(open(f'{src}/lexicon.json', encoding='utf-8'))
     frames = json.load(open(f'{src}/verb_frames.json', encoding='utf-8'))
     preps = json.load(open(f'{src}/prepositions.json', encoding='utf-8'))
+    relink = relink_ids(db_path)
     forms, lemmas = {}, {}
     for lemma, e in lex.items():
         d = e.get('dictionary') or {}
         dbid = d.get('id')
+        if lemma in relink:
+            dbid = relink[lemma]
+            d = {'id': dbid, 'pos': 'Adj.' if lemma == 'al' else None}
         lemmas[lemma] = [dbid, e['count']]
         for f in e['forms']:
             form = f['form'].lstrip('$')
@@ -58,8 +76,10 @@ def main(src, dst, db_path=None):
     pr = {k: {c: n for c, n in v.items() if c in ('acc', 'dat', 'gen', 'ins')} for k, v in preps.items()}
     out = {'forms': forms, 'lemmas': lemmas, 'frames': fr, 'preps': pr,
            'source': 'HeliPaD (Walkden 2015), CC BY 4.0'}
+    if names_path:
+        out['names'] = json.load(open(names_path, encoding='utf-8'))   # pipeline/kone/build_names.py
     json.dump(out, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'{len(forms)} forms, {len(lemmas)} lemmas, {len(fr)} verbs → {dst}')
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
+    main(*sys.argv[1:5])

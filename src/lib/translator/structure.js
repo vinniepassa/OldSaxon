@@ -57,5 +57,6 @@ export const NAMES = {
   Peter: 'Petrus', John: 'Johannes', Mary: 'Maria', Jesus: 'Hêliand', Joseph: 'Joseph', Herod: 'Erodes',
   Jerusalem: 'Hierusalem', Galilee: 'Galilealand', Israel: 'Israhel', Rome: 'Rūmuburg', Judas: 'Judas',
   Andrew: 'Andreas', James: 'Jacobus', Thomas: 'Thomas', Zachary: 'Zacharias', Elizabeth: 'Elizabeth',
+  Christ: 'Krist', Abraham: 'Abraham', David: 'David', Lazarus: 'Lazarus', Martha: 'Martha', Simon: 'Simon',
   Pilate: 'Pilatus', Satan: 'Satanas', Bethlehem: 'Bethleem', Nazareth: 'Nazareth', Jordan: 'Jordan',
 };

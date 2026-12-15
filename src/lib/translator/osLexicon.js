@@ -21,6 +21,10 @@ import { NAMES } from './structure';
 // Normalisation (keep identical to norm() in pipeline/build_runtime_data.py)
 // ───────────────────────────────────────────────────────────────────
 
+function safeJson(v) {
+  try { const x = JSON.parse(v); return Array.isArray(x) ? x : []; } catch (e) { return []; }
+}
+
 export function normKey(s) {
   return (s || '')
     .toLowerCase()
@@ -34,6 +38,29 @@ export function normKey(s) {
     .replace(/qu/g, 'kw')
     .replace(/c/g, 'k')
     .replace(/v/g, 'b');
+}
+
+const SPELLING_RULES = [
+  [/^iwu/, 'juw'], [/^iw/, 'juw'], [/^iu/, 'ju'], [/wu/g, 'w'], [/uw(?=[aeio])/g, 'w'], [/hu(?=[aeiouy])/g, 'hw'],
+  [/ie/g, 'e'], [/io/g, 'eo'], [/eo/g, 'io'], [/uo/g, 'o'], [/([bdgklmnprstfw])\1/g, '$1'], [/ei/g, 'e'],
+  [/d/g, 'th'], [/th/g, 'd'], [/f(?=[aeiou])/g, 'b'], [/b(?=[aeiou])/g, 'f'], [/^gi/, ''], [/a$/, 'o'], [/o$/, 'a'], [/e$/, 'i'], [/i$/, 'e'], [/^bi(?=[^aeiou]\w{3})/, 'be'], [/^be(?=[^aeiou]\w{3})/, 'bi'],
+];
+/** Spelling variants of a normalised key, one or two rules deep (most specific first). */
+export function spellingVariants(key) {
+  const out = [];
+  const seen = new Set([key]);
+  const step = (k) => {
+    const r = [];
+    for (const [re, to] of SPELLING_RULES) {
+      const v = k.replace(re, to);
+      if (!seen.has(v)) { seen.add(v); r.push(v); }
+    }
+    return r;
+  };
+  const one = step(key);
+  out.push(...one);
+  if (key.length >= 6) for (const k of one) out.push(...step(k));
+  return out;
 }
 
 const CASES = { N: 'nom', A: 'acc', G: 'gen', D: 'dat', I: 'ins', V: 'voc' };
@@ -187,11 +214,13 @@ export function sensesOf(row) {
   // Tiefenbach glosses: "to see, look (at), behold, + g to pay attention to; …" — senses before the first ';'
   // and before any valence note, without "sb"/"sth" placeholders
   const main = (row.english || '').split(';')[0].split(/,?\s\+\s/)[0];
-  const raw = main.split(',').map((s) => s.trim().replace(/\s+(sb|sth|sb's|oneself)$/g, '').replace(/\s+(sb|sth)\s+/g, ' ')).filter(Boolean);
+  // split on commas outside parentheses: 'to drink (sth, of, from sth)' is one sense
+  const raw = main.replace(/\([^)]*\)/g, (m) => m.replace(/,/g, '¦')).split(',').map((x) => x.replace(/¦/g, ',')).map((s) => s.trim().replace(/\s+(sb|sth|sb's|oneself)$/g, '').replace(/\s+(sb|sth)\s+/g, ' ')).filter(Boolean);
   const isVerb = row.verb && row.verb.ok;
   const out = [];
   for (let s of raw) {
-    s = s.replace(/[?!]/g, '').replace(/\s+/g, ' ').trim();
+    s = s.replace(/[?!]/g, '').replace(/\s+/g, ' ').trim().replace(/^[A-Z] (?=[a-z])/, '')
+      .replace(/^(?:(?:subst|adv|adj|pron|p|neg|praep|pcpt|pcps|impers|refl|sup|comp|n|d|g|a)\.? )+/, '');   // grammatical labels
     s = s.replace(/\s*\([^)]*\)/g, '').replace(/\/\S*/g, '').trim();   // "one (and the same)" → "one"; "for/out" → "for"
     if (!s || s.includes('(') || s.length > 30) continue;
     if (isVerb) s = s.replace(/^to /, '');
@@ -203,6 +232,8 @@ export function sensesOf(row) {
 }
 
 const NOUN_POS = /^(st|sw)\. [MNF]\.$/;
+// pronouns that inflect like strong adjectives (hwilīk 'which', gihwilīk 'each', sulīk 'such', ênig 'any', sum, self …)
+const ADJ_PRONOUN = /^(gi|en|io|iogi)?(hwilik|hwelik)$|^(sulik|enig|nenig|sum|self|othar|hwethar|gihwethar|iohwethar|nihwethar)$/;
 
 /** Broad part of speech of a dictionary row. */
 export function rowPos(row) {
@@ -213,6 +244,7 @@ export function rowPos(row) {
   else if (a && a.ok) {
     pos = { noun: 'N', adjective: 'ADJ', pronoun: 'PRO', determiner: 'D', numeral: 'NUM' }[a.category] || null;
   } else if (NOUN_POS.test(row.pos_code || '') || row.pos_code === 'Sb.') pos = 'N';
+  else if (row.pos_code === 'Pron.' && ADJ_PRONOUN.test(normKey(String(row.word).split(/[, ]/)[0]))) pos = 'ADJ';
   else if (row.pos_code === 'Adv.') pos = 'ADV';
   else if (row.pos_code === 'Präp.') pos = 'P';
   else if (row.pos_code === 'Konj.') pos = 'CONJ';
@@ -277,7 +309,10 @@ export function buildLexicon(rows, heliand = { forms: {}, lemmas: {}, frames: {}
     let p = null;
     try {
       if (row.verb && row.verb.ok) p = { verb: conjugate(row.verb.spec).cells };
-      else if (row.analysis && row.analysis.ok) {
+      else if (rowPos(row) === 'ADJ' && row.pos_code === 'Pron.') {
+        const stem = String(row.word).split(/[, ]/)[0];
+        p = { tables: [{ weak: false, cells: decline([stem, 'spd', 'str-ao', null, 'adjective']) }, { weak: true, cells: decline([stem, 'spd', 'wk-n', null, 'adjective']) }] };
+      } else if (row.analysis && row.analysis.ok) {
         p = { tables: row.analysis.tables.map((t) => ({ weak: /wk-n/.test(t.entry[2]), cells: decline(t.entry) })) };
       }
     } catch (e) {
@@ -315,6 +350,16 @@ export function buildLexicon(rows, heliand = { forms: {}, lemmas: {}, frames: {}
         }
       }
     }
+  }
+
+  // 1b. uninflected words (adverbs, prepositions, conjunctions, interjections) by headword and variants,
+  //     unless the function-word table already covers the form
+  const uninflected = [];
+  for (const row of rows) {
+    const pos = rowPos(row);
+    if (!['ADV', 'P', 'CONJ', 'INTJ'].includes(pos)) continue;
+    const heads = String(row.lemma || row.word).split(/,\s*/).concat(row.variant_spellings ? safeJson(row.variant_spellings) : []);
+    for (const h of heads) uninflected.push([h, pos, row]);
   }
 
   // 2. closed-class paradigms
@@ -383,12 +428,50 @@ export function buildLexicon(rows, heliand = { forms: {}, lemmas: {}, frames: {}
       index.set(k, arr);
     }
   }
+  for (const [h, pos, row] of uninflected) {
+    const k = normKey(h);
+    if (!k || !/^[a-z]+$/.test(k)) continue;
+    const arr = index.get(k) || [];
+    if (arr.some((x) => x.src === 'fw' || x.pos === pos)) continue;
+    const en = sensesOf(row)[0] || row.word;
+    if (pos === 'P') arr.push({ pos: 'P', lemma: row.word, row, cases: ['dat', 'acc'], en, src: 'dict', weight: 0.8 });
+    else if (pos === 'CONJ') arr.push({ pos: 'CONJ', lemma: row.word, row, en, src: 'dict', weight: 0.8 });
+    else arr.push({ pos: 'ADV', lemma: row.word, row, src: 'dict', weight: 0.8 + prior(row) });
+    index.set(k, arr);
+  }
   // biblical names: indeclinable proper nouns
   for (const [en, os] of Object.entries(NAMES)) {
     const row = { id: `name:${os}`, word: os, english: en, gender: 'M', frequency: 0, proper: true, pos_code: 'NPR' };
     row._pos = 'N';
     row._senses = [en];
     for (const cas of ['nom', 'acc', 'dat']) add(os, { pos: 'N', lemma: os, row, case: cas, num: 'sg', gender: 'm', proper: true, src: 'fw', weight: 3 });
+  }
+  // Heliand proper names (all attested forms, with their case) — heliand.names from pipeline/kone/build_names.py
+  const nameRows = new Map();
+  const nameRow = (lemma, en) => {
+    if (!nameRows.has(lemma)) {
+      const row = { id: `name:${lemma}`, word: lemma, english: en, gender: 'M', frequency: 0, proper: true, pos_code: 'NPR' };
+      row._pos = 'N';
+      row._senses = [en];
+      nameRows.set(lemma, row);
+    }
+    return nameRows.get(lemma);
+  };
+  for (const [k, list] of Object.entries((heliand.names && heliand.names.forms) || {})) {
+    for (const [lemma, en, cas, num, count] of list) {
+      const row = nameRow(lemma, en);
+      const arr = index.get(k) || [];
+      arr.push({ pos: 'N', lemma, row, case: cas || 'nom', num: num || 'sg', gender: 'm', proper: true, src: 'name', weight: 3 + Math.log1p(count) });
+      index.set(k, arr);
+    }
+  }
+  for (const [lemma, en] of Object.entries((heliand.names && heliand.names.english) || {})) {
+    const k = normKey(lemma);
+    const arr = index.get(k) || [];
+    for (const cas of ['nom', 'acc', 'dat']) {
+      if (!arr.some((x) => x.src === 'name' && x.case === cas)) arr.push({ pos: 'N', lemma, row: nameRow(lemma, en), case: cas, num: 'sg', gender: 'm', proper: true, src: 'name', weight: 2.5 });
+    }
+    index.set(k, arr);
   }
   for (const [form, v] of Object.entries(NEG_FUSIONS)) {
     if (!v) continue;
@@ -399,9 +482,25 @@ export function buildLexicon(rows, heliand = { forms: {}, lemmas: {}, frames: {}
 
   // 4. attested Heliand forms
   const nprNum = new Map(); // row id → numbers seen with the proper-noun tag
+  // Heliand words missing from the dictionary, with English learned from the aligned translation (senses.json → extra)
+  const extraRows = new Map();
+  const extraRow = (hlemma) => {
+    const e = heliand.extra && heliand.extra[hlemma];
+    if (!e) return null;
+    if (!extraRows.has(hlemma)) {
+      const [en, tag] = e;
+      const pos = /^N/.test(tag) ? 'N' : /^ADJ/.test(tag) ? 'ADJ' : /^ADV/.test(tag) ? 'ADV' : 'V';
+      const row = { id: `hp:${hlemma}`, word: hlemma, english: en, gender: 'M', frequency: 0, pos_code: pos === 'N' ? 'st. M.' : pos === 'ADJ' ? 'Adj.' : pos === 'ADV' ? 'Adv.' : 'V.', helipadOnly: true };
+      row._pos = pos;
+      row._senses = [en];
+      if (pos === 'V') row.verb = { ok: true, extra: true };
+      extraRows.set(hlemma, row);
+    }
+    return extraRows.get(hlemma);
+  };
   for (const [k, list] of Object.entries(heliand.forms || {})) {
     for (const [hlemma, id, tag, featStr, count] of list) {
-      let row = id != null ? byId.get(id) : null;
+      let row = id != null ? byId.get(id) : extraRow(hlemma);
       const f = parseFeats(featStr);
       const w = 1 + Math.log1p(count);
       if (/^(PRO|PRO\$|D|WPRO)$/.test(tag)) {
@@ -550,6 +649,10 @@ export function buildLexicon(rows, heliand = { forms: {}, lemmas: {}, frames: {}
         const swap = (k) => (k.endsWith('un') ? k.slice(0, -2) + 'on' : k.endsWith('on') ? k.slice(0, -2) + 'un' : k);
         for (const k of [k1, swap(key), swap(k1)]) {
           if (k !== key && index.get(k)) { list = index.get(k); break; }
+        }
+        // manuscript spellings: iuua/iwua = iuwa, gihuilik = gihwilīk, hier = hēr, thiod = thiad, hwann = hwan …
+        if (!list) {
+          for (const k of spellingVariants(key)) if (index.get(k)) { list = index.get(k); break; }
         }
       }
       list = list || [];

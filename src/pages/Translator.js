@@ -20,16 +20,20 @@ async function fetchJson(name, optional = false) {
   return res.json();
 }
 
+// Show the "Similar sentences" panel (lines of the Heliand that share words with the input)
+const SHOW_SIMILAR = true;
+
 let translatorPromise = null;
 function loadTranslator() {
   if (!translatorPromise) {
     translatorPromise = (async () => {
-      const [rows, heliand, memory, synonyms] = await Promise.all([
+      const [rows, heliand, memory, synonyms, senses] = await Promise.all([
         loadDictionary(), fetchJson('heliand.json'), fetchJson('memory.json', true), fetchJson('synonyms.json', true),
+        fetchJson('senses.json', true),
       ]);
       // let the browser paint the loading message before the ~1 s lexicon build
       await new Promise((r) => setTimeout(r, 30));
-      return createTranslator({ rows, heliand, memory: memory || [], synonyms });
+      return createTranslator({ rows, heliand, memory: memory || [], synonyms, senses });
     })().catch((err) => {
       translatorPromise = null;
       throw err;
@@ -273,7 +277,7 @@ export default function Translator() {
             {state.status === 'loading' && (
               <span className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" />Preparing the dictionary and the Heliand data (first visit only)…</span>
             )}
-            {ready && `${dir === 'os' ? 'Accents optional (helag = hêlag) · ' : ''}Ctrl+Enter to translate · translation memory: ${memorySize.toLocaleString()} sentence pairs`}
+            {ready && `${dir === 'os' ? 'Accents optional (helag = hêlag) · ' : ''}Ctrl+Enter to translate · translation memory: ${memorySize.toLocaleString()} Heliand sentences`}
             {state.status === 'error' && (
               <span className="text-amber-200">{state.error} <button type="button" onClick={retry} className="underline">Retry</button></span>
             )}
@@ -313,7 +317,7 @@ export default function Translator() {
                 <div key={i} className="p-4 rounded-lg bg-white/5 border border-white/10">
                   <div className="flex flex-wrap items-center gap-2 mb-3">
                     {s.source === 'memory'
-                      ? <Badge tone="ok"><span className="inline-flex items-center gap-1"><Database size={12} />translation memory</span></Badge>
+                      ? <Badge tone="ok"><span className="inline-flex items-center gap-1"><Database size={12} />{s.reference || 'translation memory'}</span></Badge>
                       : <Badge tone="accent"><span className="inline-flex items-center gap-1"><Cpu size={12} />rule-based</span></Badge>}
                     {result.sentences.length > 1 && <span className="text-white font-medium">{s.output}</span>}
                   </div>
@@ -324,11 +328,11 @@ export default function Translator() {
                       <span>{n}</span>
                     </div>
                   ))}
-                  {s.similar && s.similar.length > 0 && (
+                  {SHOW_SIMILAR && s.similar && s.similar.length > 0 && (
                     <div className="mt-4">
-                      <p className="text-xs text-red-200 mb-2">Similar sentences in the memory</p>
+                      <p className="text-xs text-red-200 mb-2">Similar lines in the Heliand</p>
                       <div className="space-y-1">
-                        {s.similar.map(([os, en]) => (
+                        {s.similar.map(([os, en, , , ref]) => (
                           <button
                             key={os}
                             type="button"
@@ -338,6 +342,7 @@ export default function Translator() {
                             <span className="text-white">{os}</span>
                             <ArrowRight className="inline mx-2 text-red-400" size={14} />
                             <span className="text-red-200">{en}</span>
+                            {ref && <span className="ml-2 text-xs text-red-300/70">{ref}</span>}
                           </button>
                         ))}
                       </div>
@@ -397,13 +402,18 @@ export default function Translator() {
                 dictionary, and inflected with the same engines. Word order follows the Old Saxon verb-second rule.
               </p>
               <p>
-                The translation memory holds Old Saxon–English sentence pairs generated from a grammar of the Heliand
-                and kept only when their English reads as coherent (corpus statistics, VerbNet and WordNet). Sentences
-                found there are marked “translation memory”.
+                The translation memory holds all 3,549 sentences of the Heliand with a literal English translation,
+                aligned line by line (via Köne’s 1855 German translation). A Heliand sentence typed in the normalised
+                spelling or in the manuscript spelling is answered from it and marked with its line numbers; other
+                input shows the most similar Heliand lines.
+              </p>
+              <p>
+                The same aligned text taught the translator which English word fits each Old Saxon word in the
+                Heliand (e.g. waldand “ruler”, frōd “wise”), and supplies English for Heliand words the dictionary lacks.
               </p>
               <p className="text-red-200/80">
-                Limits: simple clauses work best; relative clauses, poetic variation and idioms are not handled, and
-                the first dictionary sense is used for each word. Treebank data: HeliPaD (Walkden 2015), CC BY 4.0.
+                Limits: short clauses work best; relative clauses, long poetic variation and idioms are only partly
+                handled. Treebank data: HeliPaD (Walkden 2015), CC BY 4.0. Dictionary: Tiefenbach (2010).
               </p>
             </div>
           )}

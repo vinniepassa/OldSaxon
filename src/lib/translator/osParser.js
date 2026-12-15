@@ -16,7 +16,7 @@ const SPLITTERS = new Set(['CONJ', 'C']);
 
 export function tokenize(text) {
   const out = [];
-  const re = /([\p{L}\p{M}*'’-]+)|([.,;:!?])/gu;
+  const re = /([\p{L}\p{M}*-]+)|([.,;:!?])/gu;   // quotation marks are dropped
   let m;
   while ((m = re.exec(text))) out.push(m[1] ? { form: m[1].replace(/^\*/, ''), word: true } : { form: m[2], word: false });
   return out;
@@ -33,6 +33,11 @@ function analysesOf(lex, form) {
     seen.add(k);
     out.push(a);
     if (out.length >= 24) break;
+  }
+  // an unknown capitalised word is most likely a name
+  if (!out.length && /^\p{Lu}/u.test(form) && form.length > 2) {
+    const row = { id: `name:${form}`, word: form, english: form, gender: 'M', frequency: 0, proper: true, pos_code: 'NPR', _pos: 'N', _senses: [form] };
+    for (const cas of ['nom', 'acc', 'dat', 'gen']) out.push({ pos: 'N', lemma: form, row, case: cas, num: 'sg', gender: 'm', proper: true, src: 'guess', weight: cas === 'gen' ? 0.2 : 0.5 });
   }
   return out;
 }
@@ -63,12 +68,19 @@ function segment(tokens) {
     const t = tokens[i];
     const linkA = t.analyses.find((a) => SPLITTERS.has(a.pos));
     const isComma = !t.word && t.form === ',';
+    // "… quath hē, …": the verb of saying inserted into direct speech starts a clause of its own
+    if (t.word && cur.tokens.length && t.analyses.some((a) => isFinite(a) && normKey(a.lemma) === 'kwethan' && a.weight >= t.analyses[0].weight * 0.5)) {
+      clauses.push(cur);
+      cur = { tokens: [t], link: null };
+      continue;
+    }
     if ((linkA || isComma) && cur.tokens.length && hasVerb(cur.tokens)) {
       // look ahead: does the stretch up to the next split point have its own finite verb?
       let j = i + 1;
       const ahead = [];
+      // (a verbless stretch between commas is a variation of something before it: it stays in this clause)
       while (j < tokens.length && !(tokens[j].analyses.some((a) => SPLITTERS.has(a.pos)) && ahead.some(likelyFinite))
-        && !(!tokens[j].word && tokens[j].form === ',' && ahead.some(likelyFinite))) {
+        && !(!tokens[j].word && tokens[j].form === ',')) {
         if (tokens[j].word) ahead.push(tokens[j]);
         j++;
       }
@@ -112,6 +124,8 @@ function localScore(prev, a, toks, i, choice) {
     if ((prev.cases || [])[0] === a.case) s += 0.4;                 // the preposition's usual case
   }
   if (prev && prev.pos === 'NEG' && isFinite(a)) s += 1.0;
+  if (a.pos === 'ADJ' && normKey(a.lemma || '') === 'self' && prev && (prev.pos === 'N' || prev.pos === 'PRO')
+    && prev.case === a.case && numOk(prev.num, a.num)) s += 2;                 // "Krist selvo", "hē selvo"
   if (a.proper && /^[A-ZĀĒĪŌŪÂÊÎÔÛ]/.test(toks[i].form)) s += 2.5;            // capitalised → name
   if (prev2 && prev && prev.pos === 'CONJ' && NP_POS.has(prev2.pos) && NP_POS.has(a.pos) && prev2.case && prev2.case === a.case) s += 1.5;
   if (a.pos === 'P' && i === toks.length - 1) s -= 1.5;
@@ -156,9 +170,25 @@ function chunk(toks, choice) {
   choice.forEach((a, i) => {
     const t = toks[i];
     if (NP_POS.has(a.pos)) {
+      // postposed 'self' belongs to the noun phrase or pronoun before it
+      if (a.pos === 'ADJ' && normKey(a.lemma || '') === 'self') {
+        const last = np || items[items.length - 1];
+        if (last && last.type === 'np' && last.feats.case === a.case && numOk(last.feats.num, a.num)) {
+          last.words.push({ t, a });
+          last.self = true;
+          return;
+        }
+      }
       if (a.pos === 'PRO') {
         close();
         items.push({ type: 'np', words: [{ t, a }], feats: a, closed: true, start: i });
+        return;
+      }
+      // "thes godes rīkies": determiner + genitive noun + noun agreeing with the determiner → genitive inside
+      const nx = choice[i + 1];
+      if (np && !np.closed && a.pos === 'N' && a.case === 'gen' && np.words.every((w) => w.a.pos === 'D' && w.a.det !== 'poss')
+        && nx && nx.pos === 'N' && agrees(np.feats, nx) && !np.pendingGen) {
+        np.pendingGen = { type: 'np', words: [{ t, a }], feats: { case: a.case, num: a.num, gender: a.gender }, start: i, closed: true };
         return;
       }
       if (np && !np.closed && agrees(np.feats, a) && !(a.pos === 'D' && np.words.length)) {
@@ -168,7 +198,10 @@ function chunk(toks, choice) {
         close();
         np = { type: 'np', words: [{ t, a }], feats: { case: a.case, num: a.num, gender: a.gender }, start: i };
       }
-      if (a.pos === 'N') np.closed = true;
+      if (a.pos === 'N') {
+        np.closed = true;
+        if (np.pendingGen) { np.innerGen = np.pendingGen; delete np.pendingGen; }
+      }
       return;
     }
     close();
@@ -234,6 +267,10 @@ function toNP(ch, lex) {
     const a = words[0].a;
     return { kind: 'pron', person: a.person, num: a.num, gender: a.gender, case: a.case, wh: !!a.wh, lemma: a.lemma };
   }
+  if (words[0].a.pos === 'PRO' && ch.self) {
+    const a = words[0].a;
+    return { kind: 'pron', person: a.person, num: a.num, gender: a.gender, case: a.case, wh: !!a.wh, lemma: a.lemma, self: true };
+  }
   const detW = words.find((w) => w.a.pos === 'D');
   let det = null;
   if (detW) {
@@ -282,12 +319,12 @@ function assignRoles(nps, verbInfo, lex) {
     const o = [];
     const c = np.np.case;
     const adjacentNoun = (j) => nps[j] && nps[j].np.kind !== 'pron' && Math.abs(nps[j].start - np.start) <= np.len + nps[j].len;
-    if (c === 'nom') { o.push('SBJ'); if (copula) o.push('PRD'); o.push('VOC'); }
-    if (c === 'acc') { o.push('OB1', 'ADV'); }
-    if (c === 'dat') { o.push('OB2', 'ADV'); }
+    if (c === 'nom') { o.push('SBJ'); if (copula) o.push('PRD'); o.push('VOC', 'APP'); }
+    if (c === 'acc') { o.push('OB1', 'ADV', 'APP'); }
+    if (c === 'dat') { o.push('OB2', 'ADV', 'APP'); }
     if (c === 'gen') {
       if (np.np.kind !== 'pron' || true) {
-        if (adjacentNoun(i + 1) && nps[i + 1].np.case !== 'gen') o.push('GEN+');
+        if (adjacentNoun(i + 1) && (nps[i + 1].np.case !== 'gen' || np.np.kind === 'pron')) o.push('GEN+');
         if (adjacentNoun(i - 1) && nps[i - 1].np.case !== 'gen') o.push('GEN-');
       }
       o.push('OB1g', 'ADV');
@@ -326,11 +363,18 @@ function assignRoles(nps, verbInfo, lex) {
         else s += flags ? (flags.gen ? 1.8 : -0.5) : 0;
       } else if (r === 'OB2') {
         if (used.OB2) continue;
-        s += flags ? (flags.dat ? 1.8 : 0.4) : 0.8;
+        s += copula ? 0.4 : flags ? (flags.dat ? 1.8 : 0.4) : 0.8;
       } else if (r === 'GEN+' || r === 'GEN-') {
         s += np.kind === 'pron' ? (r === 'GEN+' && !nps[i + 1].np.det ? 2.4 : -1) : 1.4;
       }
-      else if (r === 'VOC') s -= 2.5;
+      else if (r === 'APP') {
+        // variation: a second noun phrase restating the subject or an object already found to its left
+        const host = np.case === 'nom' ? 'SBJ' : np.case === 'acc' ? 'OB1' : 'OB2';
+        if (!used[host] || np.kind === 'pron' || (np.case === 'acc' && copula)) continue;
+        const hi = roles.slice(0, i).lastIndexOf(host);
+        if (hi < 0 || (!numOk(nps[hi].np.num, np.num) && !nps[hi].np.coord)) continue;
+        s += 0.4;
+      } else if (r === 'VOC') s -= 2.5;
       else if (r === 'ADV') s -= np.case === 'ins' ? 0 : 1.2;
       if (np.kind === 'dem' && r !== 'SBJ') s -= 0.5;
       roles[i] = r;
@@ -368,7 +412,7 @@ function buildClause(toks, choice, lex) {
       c.aux = { kind: 'perfect', row: finite.row, lemma: finite.lemma };
       lexical = nonfin.a;
       score += 1.5;
-    } else if (nonfin) score -= 1;
+    } else if (nonfin) score -= 0.3;
     if (finite.mood === 'imp') score -= 0.8;              // imperatives are rarer than statements
     c.verb = {
       row: lexical.row, lemma: lexical.lemma, tense: finite.tense, mood: finite.mood,
@@ -411,16 +455,20 @@ function buildClause(toks, choice, lex) {
       else if (r === 'OB1g') { c.ob1 = n.np; c.ob1Case = 'gen'; }
       else if (r === 'OB2') c.ob2 = n.np;
       else if (r === 'PRD') c.prd = n.np.kind === 'adj' && !n.np.det ? { kind: 'adj', row: n.np.row, lemma: n.np.lemma } : n.np;
-      else if (r === 'ADV' || r === 'VOC') adjuncts.push({ kind: 'np', np: n.np, src: it });
+      else if (r === 'APP') {
+        const host = n.np.case === 'nom' ? 'sbj' : n.np.case === 'acc' ? 'ob1' : 'ob2';
+        (c.apps || (c.apps = { sbj: [], ob1: [], ob2: [] }))[host].push(n.np);
+      } else if (r === 'ADV' || r === 'VOC') adjuncts.push({ kind: 'np', np: n.np, src: it });
     } else if (it.type === 'pp') {
-      adjuncts.push({ kind: 'pp', prep: it.p.a.lemma, case: it.np.feats.case, np: toNP(it.np, lex), src: it });
+      adjuncts.push({ kind: 'pp', prep: it.p.a.lemma, row: it.p.a.row, case: it.np.feats.case, np: toNP(it.np, lex), src: it });
     } else if (it.type === 'adv') {
       adjuncts.push({ kind: 'adv', lemma: it.a.lemma, en: it.a.en || (it.a.row ? null : it.a.lemma), row: it.a.row, neg: !!it.a.neg, wh: !!it.a.wh, src: it });
     } else if (it.type === 'unk') {
       adjuncts.push({ kind: 'adv', lemma: it.t.form, en: `[${it.t.form}]`, unknown: true, src: it });
       score -= 1;
-    } else if (it.type === 'v' && it !== finiteIt && !c.aux) {
-      adjuncts.push({ kind: 'adv', lemma: it.a.lemma, en: `[${it.t.form}]`, unknown: true, src: it });
+    } else if (it.type === 'v' && it !== finiteIt && it.a !== lexical) {
+      // a further infinitive or participle: complement of the verb ("quam gangan", "fundun ina sittian")
+      adjuncts.push({ kind: 'vinf', row: it.a.row, lemma: it.a.lemma, vform: it.a.vform, src: it });
     }
   }
   // adjectival predicate with a copula: "hē was gōd"
@@ -459,7 +507,7 @@ function glossOf(a, englishOf) {
   if (a.pos === 'PRO') base = a.wh ? (a.gender === 'n' ? 'what' : 'who') : `${a.person}`;
   else if (a.pos === 'D') base = a.det === 'def' ? 'the' : a.det === 'dem' ? 'this' : a.det === 'poss' ? `POSS.${a.possPerson}${a.possNum.toUpperCase()}` : a.lemma;
   else if (a.pos === 'NEG') base = 'NEG';
-  else if (a.pos === 'P') base = (PREP_ENGLISH[normKey(a.lemma)] || {}).def || a.lemma;
+  else if (a.pos === 'P') base = (PREP_ENGLISH[normKey(a.lemma)] || {}).def || a.en || a.lemma;
   else if (a.en) base = a.en;
   else base = a.row ? englishOf(a.row, a.lemma) : a.lemma;
   return [String(base).replace(/ /g, '.'), ...feats.filter(Boolean)].join('.');

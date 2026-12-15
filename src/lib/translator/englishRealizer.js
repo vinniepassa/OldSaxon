@@ -24,6 +24,18 @@ function nounEnglish(np, opts) {
   return englishOf(np.row, np.lemma, pick);
 }
 
+const DET_ADJ = {
+  gihwilik: { det: ['every', 'all'], alone: ['everyone', 'all'] },
+  hwilik: { det: ['which', 'which'], alone: ['which', 'which'] },
+  enhwilik: { det: ['each', 'each'], alone: ['each one', 'each'] },
+  sulik: { det: ['such a', 'such'], alone: ['such', 'such'] },
+  enig: { det: ['any', 'any'], alone: ['anyone', 'any'] },
+  nenig: { det: ['no', 'no'], alone: ['no one', 'none'] },
+  sum: { det: ['a certain', 'some'], alone: ['someone', 'some'] },
+  othar: { det: ['another', 'other'], alone: ['another', 'others'] },
+  self: {},
+};
+
 /** Realise a noun phrase in an English slot: subj | obj | poss. */
 export function realizeNP(np, slot = 'obj', opts = {}) {
   if (!np) return '';
@@ -33,13 +45,33 @@ export function realizeNP(np, slot = 'obj', opts = {}) {
   if (np.kind === 'pron') {
     if (np.wh) return np.gender === 'n' ? 'what' : slot === 'obj' ? 'whom' : slot === 'poss' ? 'whose' : 'who';
     const s = slot === 'poss' ? 'poss' : slot === 'subj' ? 'subj' : 'obj';
-    return englishPronoun(np.person, np.num === 'du' ? 'du' : np.num, np.gender, s);
+    const p = englishPronoun(np.person, np.num === 'du' ? 'du' : np.num, np.gender, s);
+    if (!np.self) return p;
+    const refl = { me: 'myself', us: 'ourselves', you: np.num === 'sg' ? 'yourself' : 'yourselves', him: 'himself', her: 'herself', it: 'itself', them: 'themselves', thee: 'thyself' };
+    const r = refl[englishPronoun(np.person, np.num === 'du' ? 'du' : np.num, np.gender, 'obj')] || 'himself';
+    return slot === 'poss' ? `${p} own` : `${p} ${r}`;
   }
   if (np.kind === 'dem') {
     const w = np.det && np.det.kind === 'dem' ? (np.num === 'pl' ? 'these' : 'this') : (np.num === 'pl' ? 'those' : 'that');
     return slot === 'poss' ? `of ${w}` : w;
   }
-  const adjs = (np.adjs || []).map((a) => englishOf(a.row, a.lemma));
+  // determiner-like adjectives (gihwilīk 'every', hwilīk 'which', ênig 'any' …) and 'self'
+  const pl = np.num === 'pl' || np.num === 'du';
+  const selfWord = pl ? 'themselves' : np.gender === 'f' ? 'herself' : np.gender === 'n' && np.kind !== 'adj' ? 'itself' : 'himself';
+  if (np.kind === 'adj' && !np.det && !np.gen) {
+    const sp = DET_ADJ[normKey(np.lemma || '')];
+    if (sp) return sp.alone ? sp.alone[pl ? 1 : 0] : selfWord;
+    if (!(np.adjs || []).length) return englishOf(np.row, np.lemma);          // bare adjective: apposition / predicate
+  }
+  let detAdj = null;
+  let selfTail = '';
+  const adjs = [];
+  for (const a of np.adjs || []) {
+    const sp = DET_ADJ[normKey(a.lemma || (a.row && a.row.word) || '')];
+    if (sp && !sp.alone) selfTail = ` ${selfWord}`;
+    else if (sp && sp.det && !detAdj) detAdj = sp.det[pl ? 1 : 0];
+    else adjs.push(englishOf(a.row, a.lemma));
+  }
   let head;
   if (np.kind === 'adj') {
     head = np.num === 'pl' ? 'ones' : 'one';
@@ -66,11 +98,16 @@ export function realizeNP(np, slot = 'obj', opts = {}) {
       tail = ` of ${realizeNP(g, 'obj', opts)}`;
     }
   }
+  if (detAdj && (!det || det === 'the')) det = detAdj;
+  if (!det && adjs[0] === 'one' && np.kind === 'noun' && !pl) adjs.shift();     // ên gumo → "a man"
+
+  tail = selfTail + tail;
   if (proper && !det && !adjs.length && np.num !== 'pl') return proper + tail;
   if (np.proper && !det && !adjs.length) return capitalize(head) + tail;
+  if ((np.proper || proper) && !det) det = 'the';                              // "the mighty Christ"
   const words = [...adjs, head].join(' ');
   if (!det) {
-    if (np.num === 'pl' || np.mass || /^(one|two|three|many|all|some|no)\b/.test(words)) det = '';
+    if (np.num === 'pl' || np.mass || MASS.has(head) || /^(one|two|three|many|all|some|no|every|which|such|any)\b/.test(words)) det = '';
     else det = indefiniteArticle(words);
   }
   return [det, words].filter(Boolean).join(' ') + tail;
@@ -93,6 +130,31 @@ function realizeAdjunct(a, opts) {
     return np;
   }
   return '';
+}
+
+// verbs whose Old Saxon genitive object is a prepositional object in English
+const GEN_OBJECT_PREP = {
+  think: 'of', remember: 'of', care: 'for', wait: 'for', hope: 'for', long: 'for', yearn: 'for', ask: 'for', beg: 'for',
+  pray: 'for', thank: 'for', rejoice: 'in', delight: 'in', trust: 'in', believe: 'in', partake: 'of', taste: 'of',
+  speak: 'of', tell: 'of', know: 'of', forget: 'about', worry: 'about', mourn: 'for', grieve: 'for', fear: 'for',
+};
+// nouns used without an article in the singular
+const MASS = new Set(['wine', 'water', 'bread', 'gold', 'silver', 'blood', 'food', 'meat', 'fire', 'light', 'darkness', 'peace',
+  'wisdom', 'grace', 'help', 'praise', 'joy', 'sorrow', 'grief', 'courage', 'strength', 'power', 'might', 'honour', 'glory',
+  'love', 'hatred', 'hate', 'fear', 'mercy', 'counsel', 'advice', 'gain', 'treasure', 'wealth', 'salt', 'oil', 'milk', 'honey',
+  'corn', 'grain', 'wheat', 'barley', 'snow', 'rain', 'land', 'gravel', 'sand', 'linen', 'cloth', 'life', 'death', 'truth']);
+const BARE_INF = /^(see|hear|let|make|help|watch|feel|behold|perceive|notice)\b/;
+const ING_INF = /^(come|go|walk|travel|ride|run|find|stand|sit|lie|journey|hasten|hurry|rush|move|fare|turn)\b/;
+/** A further infinitive / participle after the verb: "came walking", "heard him speak", "began to teach". */
+function realizeVerbComplement(a, mainEn) {
+  const en = englishOf(a.row, a.lemma);
+  const [head, ...rest] = en.split(' ');
+  const tail = rest.length ? ` ${rest.join(' ')}` : '';
+  if (a.vform === 'ptcp') return inflectVerb(head, 'pp') + tail;
+  if (a.vform === 'ptcp.pres') return inflectVerb(head, 'ing') + tail;
+  if (BARE_INF.test(mainEn)) return en;
+  if (ING_INF.test(mainEn)) return inflectVerb(head, 'ing') + tail;
+  return `to ${en}`;
 }
 
 /**
@@ -154,20 +216,24 @@ export function realizeClause(c, opts = {}) {
   const whObj = [c.ob1, c.ob2].find((np) => np && np.wh);
   const vg = verbGroup(c, person, num, { question: !!whObj });
 
+  const apps = c.apps || {};
+  const withApps = (text, list, slot) => (list && list.length ? [text, ...list.map((x) => realizeNP(x, slot, opts))].join(', ') : text);
   let subj = '';
-  if (sbj) subj = realizeNP(sbj, 'subj', opts);
+  if (sbj) subj = withApps(realizeNP(sbj, 'subj', opts), apps.sbj, 'subj');
   else if (!vg.imperative) subj = englishPronoun(person, num, person === 3 && num === 'sg' ? 'm' : null, 'subj');
 
   const vEn = englishOf(c.verb.row, c.verb.lemma);
   const objects = [];
-  const ob1 = c.ob1 && !c.ob1.wh ? realizeNP(c.ob1, 'obj', opts) : '';
-  const ob2 = c.ob2 && !c.ob2.wh ? realizeNP(c.ob2, 'obj', opts) : '';
+  const ob1 = c.ob1 && !c.ob1.wh ? withApps(realizeNP(c.ob1, 'obj', opts), apps.ob1, 'obj') : '';
+  const ob2 = c.ob2 && !c.ob2.wh ? withApps(realizeNP(c.ob2, 'obj', opts), apps.ob2, 'obj') : '';
   if (ob1 && ob2) {
     if (c.ob1.kind === 'pron' && c.ob2.kind !== 'pron') objects.push(ob1, `to ${ob2}`);
     else if (c.ob1.kind === 'pron') objects.push(ob1, `to ${ob2}`);
     else objects.push(ob2, ob1);
   } else if (ob1) {
-    objects.push(c.ob1Case === 'gen' && /^(be|become)/.test(vEn) ? `of ${ob1}` : ob1);
+    const gp = c.ob1Case === 'gen' ? (/^(be|become)/.test(vEn) ? 'of' : GEN_OBJECT_PREP[vEn.split(' ')[0]]) : null;
+    if (!gp && c.ob1.kind === 'pron' && /^(say|speak)\b/.test(vEn)) objects.push(`to ${ob1}`);   // "sagda thī" = said to you
+    else objects.push(gp && !vEn.endsWith(` ${gp}`) ? `${gp} ${ob1}` : ob1);
   } else if (ob2 && !c.prd) {
     objects.push(TO_DATIVE.has(vEn.split(' ')[0]) || c.aux?.kind === 'passive' ? `to ${ob2}` : ob2);
   }
@@ -180,7 +246,7 @@ export function realizeClause(c, opts = {}) {
     if (vg.rest) vg.rest = vg.rest.replace(/\s(for|of|to|with|at|on|about|after)$/, '');
     else vg.finite = vg.finite.replace(/\s(for|of|to|with|at|on|about|after)$/, '');
   }
-  const adjuncts = c.adjuncts.map((a) => realizeAdjunct(a, opts));
+  const adjuncts = c.adjuncts.map((a) => (a.kind === 'vinf' ? realizeVerbComplement(a, vEn) : realizeAdjunct(a, opts)));
   let front = '';
   if (c.fronted >= 0 && c.fronted < adjuncts.length) {
     front = adjuncts[c.fronted];

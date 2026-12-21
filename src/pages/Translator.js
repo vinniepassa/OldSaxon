@@ -413,7 +413,7 @@ export default function Translator() {
               </p>
               <p className="text-red-200/80">
                 Limits: short clauses work best; relative clauses, long poetic variation and idioms are only partly
-                handled. Treebank data: HeliPaD (Walkden 2015), CC BY 4.0. Dictionary: Tiefenbach (2010).
+                handled.
               </p>
             </div>
           )}

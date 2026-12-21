@@ -305,7 +305,7 @@ function strongVerb(spec) {
     pp = ppStems.map((s) => (noGi ? '' : 'gi') + join(s, 'an'));
   }
   if (o.giOptional && !prefix) pp = uniq([...pp, ...pp.map((f) => (f.startsWith('gi') ? f.slice(2) : `gi${f}`))]);
-  if (noGi && !prefix && o.noGi) notes.push('The past participle is formed without gi- (§410 Nota 8).');
+  if (noGi && !prefix && o.noGi) notes.push('The past participle is formed without gi-.');
 
   const cells = {};
   const P = (k, v) => { if (v && v.length) cells[k] = uniq(v); };
@@ -322,7 +322,7 @@ function strongVerb(spec) {
     P('ger.gen', cross([presStem], ['iannias']));
     P('ger.dat', cross([presStem], ['ianne', 'ienne']));
     P('part.pres', cross([presStem], ['iandi', 'iendi']));
-    notes.push('Present formed with the suffix -j-: gemination and i-ending throughout, except 2nd/3rd sg. indicative and the imperative (§424).');
+    notes.push('Present formed with the suffix -j-: gemination and i-ending throughout, except 2nd/3rd sg. indicative and the imperative.');
   } else {
     P('pres.ind.1sg', cross(pres1, STRONG_PRES['ind.1sg']));
     P('pres.ind.2sg', cross(pres23, STRONG_PRES['ind.2sg']));
@@ -501,7 +501,7 @@ function weakVerb(spec) {
   if (o.pret) {
     pretStems = o.pret.map((f) => prefix + f.slice(0, -1));
     if (ov && ov.note) notes.push(ov.note);
-    if (ovKey) notes.push('Preterite without middle vowel and/or umlaut, as given in the grammar (§§ 436–439).');
+    if (ovKey) notes.push('Preterite without middle vowel and/or umlaut, as given in the grammar.');
   } else if (weight === 'short') {
     pretStems = [`${D}id`];
   } else {
@@ -513,8 +513,8 @@ function weakVerb(spec) {
     pp = [`${prefix}${gi}${weight === 'short' ? degeminate(stem) : stem}id`];
   }
   weakPreterite(cells, pretStems, pp);
-  if (weight === 'short') notes.push('Short root: gemination in the present except 2nd/3rd sg. indicative and the imperative; preterite in -ida (§436).');
-  else if (!o.pret) notes.push('Long root: the middle vowel is usually lost in the preterite (§437).');
+  if (weight === 'short') notes.push('Short root: gemination in the present except 2nd/3rd sg. indicative and the imperative; preterite in -ida.');
+  else if (!o.pret) notes.push('Long root: the middle vowel is usually lost in the preterite.');
   return finishWeak(cells, notes, `weak verb, class 1 (-ja-), ${weight} root`);
 }
 
@@ -542,7 +542,7 @@ const WEAK3 = {
       'pret.subj.1sg': ['haƀdi', 'habdi'], 'pret.subj.2sg': ['*haƀdis'], 'pret.subj.3sg': ['haƀdi', 'habdi'], 'pret.subj.pl': ['habdin'],
       'part.pret': ['gihabd', 'gihad'],
     },
-    notes: ['Forms from the paradigm in §442; the present participle is not attested.'],
+    notes: ['The present participle is not attested.'],
   },
   'sėggian': {
     cells: {
@@ -554,7 +554,7 @@ const WEAK3 = {
       'pret.subj.1sg': ['sagdi'], 'pret.subj.2sg': ['sagdis'], 'pret.subj.3sg': ['sagdi'], 'pret.subj.pl': ['sagdin'],
       'part.pret': ['gisagd'],
     },
-    notes: ['Present forms after §441; preterite in sagda (sėgda) without middle vowel.'],
+    notes: ['Preterite in sagda (sėgda) without middle vowel.'],
   },
   libbian: {
     cells: {
@@ -672,7 +672,7 @@ const ANOMALOUS = {
   wesan: {
     label: 'irregular verb (athematic present + strong class V preterite)',
     cells: {
-      'pres.ind.1sg': ['bium', 'biun', 'bion'], 'pres.ind.2sg': ['bist', 'bis'], 'pres.ind.3sg': ['is', 'ist'],
+      'pres.ind.1sg': ['bium', 'biun', 'bion'], 'pres.ind.2sg': ['bist', 'bis'], 'pres.ind.3sg': ['ist', 'is'],
       'pres.ind.pl': ['sind', 'sint', 'sindun', 'sundon'],
       'pres.subj.1sg': ['sī'], 'pres.subj.2sg': ['sīs'], 'pres.subj.3sg': ['sī'], 'pres.subj.pl': ['sīn'],
       'pres.imp.2sg': ['wis'], 'pres.imp.pl': ['wesad'], inf: ['wesan'], 'part.pres': ['wesandi'],
@@ -680,7 +680,7 @@ const ANOMALOUS = {
       'pret.subj.1sg': ['wāri'], 'pret.subj.2sg': ['wāris'], 'pret.subj.3sg': ['wāri'], 'pret.subj.pl': ['wārin'],
       'part.pret': ['giwesan'],
     },
-    notes: ['Present from the roots *es- and *bheu- (§449); preterite of strong class V with s ~ r (§423). Negated: nis (= ni is).'],
+    notes: ['Present from the roots *es- and *bheu-; preterite of strong class V with s ~ r. Negated: nis (= ni is).'],
   },
   'dōn': {
     label: 'irregular verb (athematic)',
@@ -693,7 +693,7 @@ const ANOMALOUS = {
       'pret.subj.1sg': ['dedi', 'dādi'], 'pret.subj.3sg': ['dedi', 'dādi'], 'pret.subj.pl': ['dedin', 'dādin'],
       'part.pret': ['gidōn', 'gidōen', 'gidūan', 'gidān'],
     },
-    notes: ['Paradigm after §450. Manuscript M prefers dōm, duom; C prefers duon. The preterite dādi, dādun follows strong class V.'],
+    notes: ['Manuscript M prefers dōm, duom; C prefers duon. The preterite dādi, dādun follows strong class V.'],
   },
   'gān': {
     label: 'irregular verb (athematic; preterite from gangan)',
@@ -703,7 +703,7 @@ const ANOMALOUS = {
       'pret.subj.1sg': ['gengi'], 'pret.subj.2sg': ['gengis'], 'pret.subj.3sg': ['gengi'], 'pret.subj.pl': ['gengin'],
       'part.pret': ['gigangan'],
     },
-    notes: ['Rarely attested (§451): 3rd sg. gēd (be-gēd) and the gerund te gānge. The preterite and past participle come from gangan (class VII).'],
+    notes: ['Rarely attested: 3rd sg. gēd (be-gēd) and the gerund te gānge. The preterite and past participle come from gangan (class VII).'],
   },
   'stān': {
     label: 'irregular verb (athematic; preterite from standan)',
@@ -713,7 +713,7 @@ const ANOMALOUS = {
       'pret.subj.1sg': ['stōdi'], 'pret.subj.2sg': ['stōdis'], 'pret.subj.3sg': ['stōdi'], 'pret.subj.pl': ['stōdin'],
       'part.pret': ['gistandan'],
     },
-    notes: ['Present forms after §451 (stêd, stêt are Franconian, mostly in manuscript C). The preterite and past participle come from standan (class VI).'],
+    notes: ['stêd and stêt are Franconian forms, mostly in manuscript C. The preterite and past participle come from standan (class VI).'],
   },
   willian: {
     label: 'irregular verb (old optative present + weak preterite)',
@@ -726,7 +726,7 @@ const ANOMALOUS = {
       'pret.ind.1sg': ['welda', 'welde', 'walda', 'wolda'], 'pret.ind.2sg': ['weldes', 'weldas'], 'pret.ind.3sg': ['welda', 'welde', 'walda', 'wolda'],
       'pret.ind.pl': ['weldun', 'woldun'], 'pret.subj.1sg': ['weldi', 'woldi'], 'pret.subj.3sg': ['weldi', 'woldi'], 'pret.subj.pl': ['weldin'],
     },
-    notes: ['Paradigm after §452 (manuscript C has wėllian).'],
+    notes: ['Manuscript C has wėllian.'],
   },
 };
 export const ANOMALOUS_LEMMAS = Object.keys(ANOMALOUS);
@@ -796,7 +796,7 @@ export function conjugate(spec) {
     const [prefix, base] = irregularBase(lemma, PRETPRES_LEMMAS);
     if (!base) throw new Error(`Unknown preterite-present verb. Choose one of: ${PRETPRES_LEMMAS.join(', ')}.`);
     const t = PRETPRES[base];
-    const notes = ['Preterite-present verb: old strong preterite forms with present meaning, plus a new weak preterite (§§443–448).'];
+    const notes = ['Preterite-present verb: old strong preterite forms with present meaning, plus a new weak preterite.'];
     if (t.note) notes.push(t.note);
     const cells = pretPresCells(t);
     cells.inf = [base];
